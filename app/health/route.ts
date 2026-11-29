@@ -1,16 +1,8 @@
-import versions from "../../.release-please-manifest.json";
-import { BACKEND_BASE_PATH } from "../../lib/backend-url";
+import { healthGET } from "../../lib/health";
 
-export const dynamic = "force-static";
+// Dynamic so `environment` comes from the serving runtime, not the build host.
+export const dynamic = "force-dynamic";
 
-export function GET() {
-  return Response.json({
-    status: "ok",
-    version: versions["."],
-    revision: process.env.POPPYCOCK_REVISION,
-    backend:
-      process.env.NEXT_PUBLIC_CONVEX_URL === BACKEND_BASE_PATH
-        ? "cloudflare-do"
-        : "fiery-spaniel-734",
-  });
+export function GET(): Response {
+  return healthGET();
 }
