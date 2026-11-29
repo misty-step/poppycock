@@ -90,6 +90,21 @@ Criteria:
    alert path without player, room, answer, vote, token or cookie content.
 4. IF the telemetry sink is unavailable, THEN THE SYSTEM SHALL continue gameplay
    without waiting for that sink.
+5. WHEN `/health` or `/api/health` is requested, THE SYSTEM SHALL answer both from
+   one uncached JSON identity naming status, version, revision, environment and
+   release, with 503 when the serving backend is not ready, and SHALL expose no
+   credential, environment dump or stack trace.
+6. WHEN health derives a field from deployment metadata, THE SYSTEM SHALL report
+   `revision` only as a git commit SHA (`^[0-9a-fA-F]{7,40}$`, lowercased) or a
+   release tag (`^v?[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$`), else
+   `development`; `release` only as that validated revision, else
+   `<version>+development`; and `environment` only as one of `production`,
+   `preview`, `staging`, `development`, `test` or `local` (trimmed,
+   case-insensitive, `prod` and `dev` as aliases) from the first non-empty of
+   `SENTRY_ENVIRONMENT`, `APP_ENV`, `ENVIRONMENT`, `NODE_ENV`, else `development`.
+   Any other value SHALL yield that fallback and SHALL never be reflected.
 
 No-gos: no account requirement, dual writable backends or private game content in
 diagnostics. External uptime coverage is not implied by the internal health route.
+
+Evidence: `tests/health.test.ts`, `tests/telemetry.test.ts`, `scripts/verify-worker.mjs`

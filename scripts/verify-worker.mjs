@@ -14,7 +14,9 @@ const port = await new Promise((resolve) => {
 });
 const origin = `http://127.0.0.1:${port}`;
 const preview = process.env.POPPYCOCK_BACKEND_PREVIEW === "true";
-const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
+const config = JSON.parse(
+  await readFile(preview ? "wrangler.backend-preview.jsonc" : "wrangler.jsonc", "utf8"),
+);
 const cloudflareBackend = preview || config.vars.NEXT_PUBLIC_CONVEX_URL === "/backend";
 const child = spawn(
   "pnpm",
@@ -49,16 +51,24 @@ try {
   const version = JSON.parse(await readFile(".release-please-manifest.json", "utf8"))["."];
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(2000) });
-      assert.equal(response.status, cloudflareBackend ? 503 : 200);
-      const health = await response.json();
-      assert.equal(health.version, version);
-      if (revision) assert.equal(health.revision, revision);
-      assert.equal(health.backend, cloudflareBackend ? "cloudflare-do" : "fiery-spaniel-734");
-      if (cloudflareBackend) {
-        assert.equal(health.status, "unavailable");
-        assert.equal(health.backendReady, false);
+      const bodies = [];
+      for (const path of ["/health", "/api/health"]) {
+        const response = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(2000) });
+        assert.equal(response.status, cloudflareBackend ? 503 : 200);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        const health = await response.json();
+        assert.equal(health.version, version);
+        if (revision) assert.equal(health.revision, revision);
+        assert.equal(health.release, revision || `${version}+development`);
+        assert.equal(health.environment, config.vars.SENTRY_ENVIRONMENT);
+        assert.equal(health.backend, cloudflareBackend ? "cloudflare-do" : "fiery-spaniel-734");
+        if (cloudflareBackend) {
+          assert.equal(health.status, "unavailable");
+          assert.equal(health.backendReady, false);
+        }
+        bodies.push(health);
       }
+      assert.deepEqual(bodies[1], bodies[0]);
       break;
     } catch (error) {
       if (attempt === 59 || child.exitCode !== null) throw error;
@@ -75,7 +85,9 @@ try {
   assert.match(notesHtml, /Previously shipped updates/);
   assert.match(notesHtml, /1,386 sourced cards across 51 packs/);
   assert.doesNotMatch(notesHtml, /Unreleased/);
-  console.log("Built Worker: health identity, home, and canonical notes passed in workerd.");
+  console.log(
+    "Built Worker: /health + /api/health identity, home, and canonical notes passed in workerd.",
+  );
 } catch (error) {
   console.error(output);
   throw error;

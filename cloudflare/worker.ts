@@ -9,6 +9,7 @@ import {
 import nextWorker from "../.open-next/worker.js";
 import { backendApp, BACKEND_BASE_PATH } from "./backend";
 import { observedModule, sentryOptions } from "./telemetry";
+import { healthResponse, isHealthPath } from "../lib/health";
 
 const Backend = createConvexBackend({
   app: {
@@ -65,18 +66,16 @@ const handler = {
       // Never include request content in an exception.
       throw new Error("Poppycock operator telemetry drill");
     }
-    if (["GET", "HEAD"].includes(request.method) && new URL(request.url).pathname === "/health") {
+    // `/health` and `/api/health` are one route: same identity, same readiness.
+    if (["GET", "HEAD"].includes(request.method) && isHealthPath(new URL(request.url).pathname)) {
       const identityRequest = new Request(request.url, { headers: request.headers, method: "GET" });
       const identity = await (await nextWorker.fetch(identityRequest, env, ctx)).json();
       if (identity === null || typeof identity !== "object" || !("backend" in identity))
         return new Response(null, { status: 503 });
       // Dormant rollout: the client is still Convex-bound. Don't pretend the
       // frozen, empty DO is its serving backend or make it a health dependency.
-      if (identity.backend !== "cloudflare-do") {
-        return new Response(request.method === "HEAD" ? null : JSON.stringify(identity), {
-          headers: { "Cache-Control": "no-store", "Content-Type": "application/json" },
-        });
-      }
+      if (identity.backend !== "cloudflare-do")
+        return healthResponse(request.method === "HEAD" ? null : identity);
       let backendReady = false;
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -109,18 +108,11 @@ const handler = {
       } finally {
         clearTimeout(timeout);
       }
-      return new Response(
+      return healthResponse(
         request.method === "HEAD"
           ? null
-          : JSON.stringify({
-              ...identity,
-              status: backendReady ? "ok" : "unavailable",
-              backendReady,
-            }),
-        {
-          status: backendReady ? 200 : 503,
-          headers: { "Cache-Control": "no-store", "Content-Type": "application/json" },
-        },
+          : { ...identity, status: backendReady ? "ok" : "unavailable", backendReady },
+        backendReady ? 200 : 503,
       );
     }
     return (
@@ -140,7 +132,7 @@ export default {
     // the destination DO owns backend error/cron instrumentation.
     if (path.startsWith(`${BACKEND_BASE_PATH}/`) && path !== "/backend/admin/telemetry-drill")
       return forwardToBackend(request, env.POPPYCOCK_BACKEND, BACKEND_BASE_PATH)!;
-    if (path === "/health") return rawFetch(request, env, ctx);
+    if (isHealthPath(path)) return rawFetch(request, env, ctx);
     return monitoredFrontend.fetch(request, env, ctx);
   },
 };
