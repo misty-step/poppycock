@@ -90,6 +90,12 @@ Criteria:
    alert path without player, room, answer, vote, token or cookie content.
 4. IF the telemetry sink is unavailable, THEN THE SYSTEM SHALL continue gameplay
    without waiting for that sink.
+5. WHEN `/health` or `/api/health` is requested, THE SYSTEM SHALL answer both from
+   one uncached JSON identity naming status, version, revision, environment and
+   release, with 503 when the serving backend is not ready, and SHALL expose no
+   credential, environment dump or stack trace.
 
 No-gos: no account requirement, dual writable backends or private game content in
 diagnostics. External uptime coverage is not implied by the internal health route.
+
+Evidence: `tests/health.test.ts`, `tests/telemetry.test.ts`, `scripts/verify-worker.mjs`

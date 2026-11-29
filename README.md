@@ -4,7 +4,7 @@
 
 A phone-first bluffing party game for **3–12 people**. One peculiar question, a table of convincing lies, and exactly one truth. Six rounds; no accounts, payments, or AI service required.
 
-Hosted play: **https://poppycock.mistystep.io** — no account. The live [/health](https://poppycock.mistystep.io/health) identifies the deployed source and version; [/changelog](https://poppycock.mistystep.io/changelog) contains release notes. See the [revision-specific verification history](docs/verification.md#verification-history) for historical evidence, not current deployment status.
+Hosted play: **https://poppycock.mistystep.io** — no account. The live [/api/health](https://poppycock.mistystep.io/api/health) (alias [/health](https://poppycock.mistystep.io/health)) identifies the deployed source, version, environment and release; [/changelog](https://poppycock.mistystep.io/changelog) contains release notes. See the [revision-specific verification history](docs/verification.md#verification-history) for historical evidence, not current deployment status.
 
 ## Play
 
