@@ -19,39 +19,75 @@ type HealthEnv = Record<string, string | undefined>;
 export type HealthIdentity = {
   status: "ok";
   version: string;
-  revision: string | undefined;
-  environment: string;
+  revision: string;
+  environment: HealthEnvironment;
   release: string;
   backend: "cloudflare-do" | "fiery-spaniel-734";
 };
 
-// A label, never a value dump: anything that is not a short plain token is
-// ignored, so a misconfigured variable cannot leak through public health.
-const LABEL = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
-function label(value: string | undefined): string | undefined {
-  return value !== undefined && LABEL.test(value) ? value : undefined;
+// Public health is unauthenticated, so every env-derived field is validated
+// against a strict format or allowlist. Nothing else is ever echoed: a
+// misconfigured variable (a URL with credentials, a token) degrades to the
+// documented development fallback instead of leaking.
+
+// The revision is a git commit SHA (7-40 hex, lowercased) or a release tag
+// such as `v1.3.0` / `1.3.0-rc.1`. No URLs, colons, slashes or at-signs.
+const COMMIT_SHA = /^[0-9a-fA-F]{7,40}$/;
+const RELEASE_TAG = /^v?[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$/;
+export const DEVELOPMENT_REVISION = "development";
+
+export function resolveRevision(value: string | undefined): string {
+  const candidate = value?.trim() ?? "";
+  if (COMMIT_SHA.test(candidate)) return candidate.toLowerCase();
+  if (RELEASE_TAG.test(candidate)) return candidate;
+  return DEVELOPMENT_REVISION;
+}
+
+// The only environment labels health may report. Aliases normalize common
+// spellings; anything else is not a label and is ignored.
+export const HEALTH_ENVIRONMENTS = [
+  "production",
+  "preview",
+  "staging",
+  "development",
+  "test",
+  "local",
+] as const;
+export type HealthEnvironment = (typeof HEALTH_ENVIRONMENTS)[number];
+const ENVIRONMENT_ALIASES: Record<string, HealthEnvironment> = {
+  prod: "production",
+  dev: "development",
+};
+
+function environmentLabel(value: string | undefined): HealthEnvironment | undefined {
+  const key = value?.trim().toLowerCase() ?? "";
+  if ((HEALTH_ENVIRONMENTS as readonly string[]).includes(key)) return key as HealthEnvironment;
+  return ENVIRONMENT_ALIASES[key];
 }
 
 // SENTRY_ENVIRONMENT is the deployed name (wrangler vars) and what alerts carry.
-export function resolveEnvironment(env: HealthEnv): string {
+// The first allowlisted value in precedence order wins; unknown values are
+// skipped, and with no allowlisted value the environment is "development".
+export function resolveEnvironment(env: HealthEnv): HealthEnvironment {
   return (
-    label(env.SENTRY_ENVIRONMENT) ??
-    label(env.APP_ENV) ??
-    label(env.ENVIRONMENT) ??
-    label(env.NODE_ENV) ??
+    environmentLabel(env.SENTRY_ENVIRONMENT) ??
+    environmentLabel(env.APP_ENV) ??
+    environmentLabel(env.ENVIRONMENT) ??
+    environmentLabel(env.NODE_ENV) ??
     "development"
   );
 }
 
 // Deployed builds carry the source SHA, which is also the Sentry release. An
 // unlabelled local build still names its version without claiming a deployment.
+// `version` is the trusted release-please manifest, never an env value.
 export function resolveRelease(revision: string | undefined, version: string): string {
-  const source = label(revision);
-  return source && source !== "development" ? source : `${version}+development`;
+  const source = resolveRevision(revision);
+  return source !== DEVELOPMENT_REVISION ? source : `${version}+development`;
 }
 
 export function healthIdentity(env: HealthEnv, version: string): HealthIdentity {
-  const revision = env.POPPYCOCK_REVISION;
+  const revision = resolveRevision(env.POPPYCOCK_REVISION);
   return {
     status: "ok",
     version,
