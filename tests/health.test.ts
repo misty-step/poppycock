@@ -85,7 +85,7 @@ describe.each([
     vi.stubEnv("SENTRY_ENVIRONMENT", undefined);
     vi.stubEnv("APP_ENV", token);
     vi.stubEnv("ENVIRONMENT", undefined);
-    vi.stubEnv("NODE_ENV", undefined);
+    vi.stubEnv("NODE_ENV", "production");
     const response = GET();
     expect(response.status).toBe(200);
     const text = await response.text();
@@ -135,12 +135,20 @@ describe("shared health identity", () => {
     expect(resolveEnvironment({ APP_ENV: "  Production " })).toBe("production");
     expect(resolveEnvironment({ APP_ENV: "PROD" })).toBe("production");
     expect(resolveEnvironment({ APP_ENV: "dev" })).toBe("development");
-    // Unknown labels are skipped in precedence order, never echoed.
-    expect(resolveEnvironment({ ENVIRONMENT: "qa", NODE_ENV: "production" })).toBe("production");
+    // The first configured value decides; an unknown one is never echoed and
+    // never replaced by a lower-precedence guess such as NODE_ENV.
+    expect(resolveEnvironment({ ENVIRONMENT: "qa", NODE_ENV: "production" })).toBe("development");
+    expect(resolveEnvironment({ APP_ENV: tokenEnvs[0], NODE_ENV: "production" })).toBe(
+      "development",
+    );
+    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: " ", APP_ENV: "preview" })).toBe("preview");
     for (const value of [
       ...tokenEnvs,
       "qa",
       "verifier-local",
+      "constructor",
+      "__proto__",
+      "toString",
       credentialUrl,
       secret,
       "pro duction",

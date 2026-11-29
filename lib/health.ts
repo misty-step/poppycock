@@ -44,7 +44,7 @@ export function resolveRevision(value: string | undefined): string {
 }
 
 // The only environment labels health may report. Aliases normalize common
-// spellings; anything else is not a label and is ignored.
+// spellings; anything else is not a label and is never reported.
 export const HEALTH_ENVIRONMENTS = [
   "production",
   "preview",
@@ -54,28 +54,23 @@ export const HEALTH_ENVIRONMENTS = [
   "local",
 ] as const;
 export type HealthEnvironment = (typeof HEALTH_ENVIRONMENTS)[number];
-const ENVIRONMENT_ALIASES: Record<string, HealthEnvironment> = {
-  prod: "production",
-  dev: "development",
-};
-
-function environmentLabel(value: string | undefined): HealthEnvironment | undefined {
-  const key = value?.trim().toLowerCase() ?? "";
-  if ((HEALTH_ENVIRONMENTS as readonly string[]).includes(key)) return key as HealthEnvironment;
-  return ENVIRONMENT_ALIASES[key];
-}
+const ENVIRONMENT_ALIASES: ReadonlyMap<string, HealthEnvironment> = new Map([
+  ["prod", "production"],
+  ["dev", "development"],
+]);
 
 // SENTRY_ENVIRONMENT is the deployed name (wrangler vars) and what alerts carry.
-// The first allowlisted value in precedence order wins; unknown values are
-// skipped, and with no allowlisted value the environment is "development".
+// The first non-empty variable in precedence order decides. If it is not an
+// allowlisted label (misconfigured, token-shaped, a URL) the environment is
+// "development": never the raw value, and never a lower-precedence guess.
 export function resolveEnvironment(env: HealthEnv): HealthEnvironment {
-  return (
-    environmentLabel(env.SENTRY_ENVIRONMENT) ??
-    environmentLabel(env.APP_ENV) ??
-    environmentLabel(env.ENVIRONMENT) ??
-    environmentLabel(env.NODE_ENV) ??
-    "development"
-  );
+  const configured = [env.SENTRY_ENVIRONMENT, env.APP_ENV, env.ENVIRONMENT, env.NODE_ENV]
+    .map((value) => value?.trim().toLowerCase() ?? "")
+    .find((value) => value !== "");
+  if (configured === undefined) return "development";
+  if ((HEALTH_ENVIRONMENTS as readonly string[]).includes(configured))
+    return configured as HealthEnvironment;
+  return ENVIRONMENT_ALIASES.get(configured) ?? "development";
 }
 
 // Deployed builds carry the source SHA, which is also the Sentry release. An

@@ -100,9 +100,9 @@ Criteria:
    `development`; `release` only as that validated revision, else
    `<version>+development`; and `environment` only as one of `production`,
    `preview`, `staging`, `development`, `test` or `local` (trimmed,
-   case-insensitive, `prod` and `dev` as aliases), taking the first such label from
+   case-insensitive, `prod` and `dev` as aliases) from the first non-empty of
    `SENTRY_ENVIRONMENT`, `APP_ENV`, `ENVIRONMENT`, `NODE_ENV`, else `development`.
-   Any other value SHALL be ignored, never reflected.
+   Any other value SHALL yield that fallback and SHALL never be reflected.
 
 No-gos: no account requirement, dual writable backends or private game content in
 diagnostics. External uptime coverage is not implied by the internal health route.
