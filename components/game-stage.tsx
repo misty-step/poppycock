@@ -183,7 +183,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
 
   const question = (
     <section className="question-block min-w-0 space-y-3" aria-label="This round's question">
-      <p className="round-category inline-flex max-w-full text-sm font-bold [overflow-wrap:anywhere]">
+      <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
         {game.prompt.category}
       </p>
       <h2 className="question-card [overflow-wrap:anywhere]">{game.prompt.question}</h2>
@@ -439,7 +439,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
             <section className="truth-slip surface-panel min-w-0 space-y-3 border-success bg-success-surface text-success">
-              <p className="reveal-heading flex items-center gap-2 font-bold">
+              <p className="reveal-heading flex items-center gap-2">
                 <BadgeCheckIcon className="size-6 shrink-0" aria-hidden="true" />
                 The truth, at last!
               </p>

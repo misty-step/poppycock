@@ -30,6 +30,7 @@ import { avatarForSeat } from "@/lib/avatars";
 import { useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { ThemeButton } from "@/components/appearance";
 import { Entrance } from "@/components/entrance";
 import { GameStage } from "@/components/game-stage";
 import {
@@ -68,7 +69,10 @@ function StartHeader() {
   return (
     <header className="site-header">
       <Brand />
-      <RulesDialog />
+      <div className="header-tools">
+        <RulesDialog />
+        <ThemeButton />
+      </div>
     </header>
   );
 }
@@ -467,7 +471,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
     <AvatarContext.Provider value={avatars}>
       <header className="site-header">
         <Brand />
-        <nav aria-label="Table controls" className="ml-auto flex items-center gap-2">
+        <nav aria-label="Table controls" className="header-tools">
           <Button
             ref={inviteTrigger}
             variant="outline"
@@ -483,6 +487,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             <span className="hidden sm:inline">Room</span>
             <strong>{state.room.code}</strong>
           </Button>
+          <ThemeButton />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={

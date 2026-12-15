@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Write a believable bluff. Find the truth. A free, untimed party game for 3–12 friends, powered by Parlor.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F4EEFB",
-    theme_color: "#F6F0FF",
+    background_color: "#ECE7DB",
+    theme_color: "#ECE7DB",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

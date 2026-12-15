@@ -1,6 +1,6 @@
 # Poppycock
 
-<p align="center"><img src="public/brand/logo.svg" width="180" alt="Poppycock logo: two bluffing tiles, one smiling, one in sunglasses"></p>
+<p align="center"><img src="public/brand/logo.svg" width="180" alt="Poppycock logo: two quotation marks exchanging a glance"></p>
 
 A phone-first bluffing party game for **3–12 people**. One peculiar question, a table of convincing lies, and exactly one truth. Six rounds; no accounts, payments, or AI service required.
 
