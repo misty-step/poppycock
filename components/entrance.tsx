@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
-import { ArrowRight, Plus, LogIn, RotateCcw, Users, Layers3, Smartphone } from "lucide-react";
+import { ArrowRight, Plus, LogIn, Users, Layers3, Smartphone } from "lucide-react";
 import { sound } from "./table-sound";
 
-import { BusyIcon, DoubleAct, ErrorNotice } from "@/components/game-ui";
+import { BusyIcon, ErrorNotice } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -218,7 +218,7 @@ export function Entrance({
             Poppy<em>cock</em>
           </h1>
           <p>
-            Make up an answer. Spot the truth. <strong>Fool your friends.</strong>
+            Write a bluff. Vote for the truth. <strong>Fool your friends.</strong>
           </p>
           <ul className="party-details" aria-label="Game details">
             <li>
@@ -238,7 +238,11 @@ export function Entrance({
       <div className="card-stack">
         <div className="entrance-panel">
           <div className="ticket-head">
-            <DoubleAct />
+            <span className="hand" aria-hidden="true" data-mode={mode}>
+              <i />
+              <i />
+              <i>♦</i>
+            </span>
             {directJoin ? (
               <h1 id="entrance-title" className="section-title">
                 You’re invited.
@@ -277,60 +281,6 @@ export function Entrance({
             </TabsContent>
           </Tabs>
         </div>
-      </div>
-
-      {!directJoin && <SampleQuestion />}
-    </section>
-  );
-}
-
-function SampleQuestion() {
-  const [choice, setChoice] = useState<string | null>(null);
-  return (
-    <section className="sample" aria-labelledby="sample-title">
-      <div>
-        <p className="sample-label">Practice · Pick the truth</p>
-        <h2 id="sample-title" className="section-title">
-          What’s a biblioklept?
-        </h2>
-      </div>
-      <div className="sample-options">
-        {["A binder of rare books", "A thief of books"].map((answer, i) => (
-          <button
-            type="button"
-            key={answer}
-            disabled={!!choice}
-            onClick={() => {
-              setChoice(answer);
-              sound("reveal");
-            }}
-            data-answer={choice ? (i === 1 ? "true" : "bluff") : undefined}
-          >
-            <span>{choice ? (i === 1 ? "Truth" : "Bluff") : i === 1 ? "B" : "A"}</span>
-            {answer}
-          </button>
-        ))}
-      </div>
-      <div className="sample-result" role="status">
-        {choice && (
-          <>
-            <p>
-              {choice === "A thief of books" ? "You found the truth!" : "You bought the bluff!"} A
-              biblioklept{" "}
-              <a
-                href="https://www.dictionary.com/browse/biblioklept"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                steals books
-              </a>
-              . In a game, a correct vote earns two points. Fool a friend for one.
-            </p>
-            <Button size="sm" variant="outline" onClick={() => setChoice(null)}>
-              <RotateCcw aria-hidden="true" /> Reset
-            </Button>
-          </>
-        )}
       </div>
     </section>
   );
