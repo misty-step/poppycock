@@ -1,5 +1,5 @@
 ---
-version: "3.0"
+version: "3.1"
 name: Poppycock
 description: A double act in ink and vermilion, set in Misty Step’s Manaburn house style.
 ---
@@ -12,7 +12,7 @@ Poppycock is a table game for three to twelve people with a phone each. Friends 
 
 Make this feel like opening a beautifully printed box of playing cards from Misty Step. A smug vermilion rooster hides a hand of cards. The two squinting quotation marks are the house mark and the bird’s accomplices. Keep the forty-eight familiar player portraits. Give the bird the stage at the entrance, then give the players the spotlight. Use black ink, warm paper, vermilion, sparse gold and a dark slate night edition. Bring the Manaburn halftone, type and palette into the printing. Allow hard shadows, ruled edges, ink stamps and worn illustrated textures. Avoid a wall of panels.
 
-The box cover pairs a large illustrated title with a playable invitation. Make the promise in one breath. Create and join are immediate. An invitation skips the cover and prefills the code. A practice ballot lets someone try the trick before friends arrive. Its question belongs to that example alone.
+The box cover pairs a large illustrated title with a playable invitation. Make the promise in one breath. Create and join are immediate. An invitation skips the cover and prefills the code. Keep Poppycock in the masthead with the quote pair, rules, sound and theme. No practice step. Let the visitor scroll into a full-bleed illustrated closing scene in the same ink and vermilion as the dealer. Stage the title, game details, maker credit, Parlor and changelog links against the art. Keep controls and live play clear of the scene.
 
 ## Material and type
 

@@ -179,23 +179,39 @@ try {
     randomUuidAvailable: typeof crypto.randomUUID === "function",
     randomValuesAvailable: typeof crypto.getRandomValues === "function",
   }));
-  await capture("Ada", "front-door-desktop.png");
-  await capture("Bea", "front-door-phone.png");
-  const practice = players.Ada.page;
-  await practice.getByRole("button", { name: /A binder of rare books/ }).click();
-  await expect(practice.getByText(/You bought the bluff/)).toBeVisible();
-  await expect(practice.getByRole("button", { name: /A thief of books/ })).toBeDisabled();
-  await practice.getByRole("button", { name: /Theme is system/ }).click();
-  await practice.getByRole("button", { name: /Theme is light/ }).click();
-  await practice.reload();
-  await expect(practice.locator("html")).toHaveAttribute("data-mb-theme", "dark");
-  await expect(practice.getByLabel("Your name")).toBeVisible();
-  await practice.getByRole("button", { name: /A thief of books/ }).click();
-  await expect(practice.getByText(/You found the truth/)).toBeVisible();
-  await practice.getByRole("button", { name: /Theme is dark/ }).click();
-  await expect(practice.locator("html")).not.toHaveAttribute("data-mb-theme");
+  for (const [name, size] of [
+    ["Ada", "desktop"],
+    ["Bea", "phone"],
+  ]) {
+    const page = players[name].page;
+    await expect(page.getByRole("tab", { name: "Create table" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Join table" })).toBeVisible();
+    await expect(page.getByText(/practice|biblioklept/i)).toHaveCount(0);
+    await expect(page.getByRole("banner")).not.toContainText("Misty Step");
+    const footer = page.getByRole("contentinfo");
+    for (const [label, href] of [
+      [/Misty Step/i, "https://mistystep.io"],
+      [/Parlor/i, "https://parlor.mistystep.io"],
+      [/Changelog/i, "/changelog"],
+    ]) {
+      const link = footer.getByRole("link", { name: label });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
+    }
+    await expect(footer.locator('img[src="/brand/after-hours.webp"][alt=""]')).toBeVisible();
+    await capture(name, `front-door-${size}.png`);
+  }
+  const home = players.Ada.page;
+  await home.getByRole("button", { name: /Theme is system/ }).click();
+  await home.getByRole("button", { name: /Theme is light/ }).click();
+  await home.reload();
+  await expect(home.locator("html")).toHaveAttribute("data-mb-theme", "dark");
+  await expect(home.getByLabel("Your name")).toBeVisible();
+  await home.getByRole("button", { name: /Theme is dark/ }).click();
+  await expect(home.locator("html")).not.toHaveAttribute("data-mb-theme");
   report.checks.push(
-    "Practice reveals both outcomes. Theme persists across reload and resets to system.",
+    "Desktop and phone offer create and join without practice. The illustrated footer links to Misty Step, Parlor and the changelog.",
+    "Theme persists across reload and resets to system.",
   );
   await players.Ada.page.getByLabel("Your name").fill("Ada");
   await players.Ada.page.getByRole("button", { name: "Create table", exact: true }).click();

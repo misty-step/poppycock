@@ -113,10 +113,12 @@ diagnostics. External uptime coverage is not implied by the internal health rout
 
 Evidence: `tests/health.test.ts`, `tests/telemetry.test.ts`, `scripts/verify-worker.mjs`
 
-## US-005 Read and try Poppycock before playing
+## US-005 Start from the cover
 
-A player can create or join a table immediately, or try a sample bluff without
-starting a game or affecting the deck. An invitation opens the prefilled join form.
+The homepage shows what the game is and lets a player create or join immediately,
+without a practice ballot. An invitation opens the prefilled join form. The header
+belongs to Poppycock. The illustrated footer includes player count, round count,
+phone requirements and links to Misty Step, Parlor and the changelog.
 The game follows the device appearance until the player chooses light or dark.
 The preference survives a refresh, and returning to system follows later changes.
 The entrance, table, six rounds, results and changelog share Poppycock’s double

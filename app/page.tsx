@@ -25,6 +25,7 @@ import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { SoundButton, useDealSounds } from "@/components/table-sound";
 import { ThemeButton } from "@/components/appearance";
+import { ClosingScene } from "@/components/closing-scene";
 import { Entrance } from "@/components/entrance";
 import { RoundBook } from "@/components/reveal";
 import { GameStage } from "@/components/game-stage";
@@ -63,9 +64,7 @@ type RosterEntry = {
 function StartHeader() {
   return (
     <header className="site-header">
-      <a className="maker" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
-        Misty Step<span className="sr-only"> (opens in a new tab)</span>
-      </a>
+      <Brand />
       <div className="header-tools">
         <RulesDialog />
         <SoundButton />
@@ -138,62 +137,70 @@ export default function Home() {
     window.history.replaceState(null, "", "/");
     window.scrollTo(0, 0);
   }
+  const atDoor = mounted && guest.credential && !roomId;
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        Skip to game
-      </a>
-      {(!mounted || !guest.credential || !roomId) && <StartHeader />}
-      {Boolean(guest.error) && (
-        <div className="mt-5 space-y-3">
-          <ErrorNotice
-            message={
-              guest.error instanceof GuestAccessError ? guest.error.message : gameError(guest.error)
-            }
-          />
-          <Button variant="outline" onClick={() => void guest.acquire().catch(() => {})}>
-            Reconnect
-          </Button>
-        </div>
-      )}
-      {!mounted || !guest.credential ? (
-        <main
-          id="main-content"
-          className="loading-screen"
-          role="status"
-          data-waiting-for-app={!mounted || undefined}
-        >
-          <Brand />
-          {!guest.error && <p>Connecting to Poppycock…</p>}
-        </main>
-      ) : roomId ? (
-        <RoomBoundary
-          key={guest.credential}
-          recover={() => void guest.refresh().catch(() => {})}
-          exit={exit}
-        >
-          <Room roomId={roomId} token={guest.credential} exit={exit} />
-        </RoomBoundary>
-      ) : (
-        <main id="main-content">
-          <Entrance token={guest.credential} initialCode={joinCode} enter={enter} />
-        </main>
-      )}
-      <footer className="site-footer">
-        <Brand />
-        <p>
-          A{" "}
-          <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
-            Misty Step<span className="sr-only"> (opens in a new tab)</span>
-          </a>{" "}
-          game. Built with{" "}
-          <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">
-            Parlor<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          . <a href="/changelog">Changelog</a>
-        </p>
-      </footer>
-    </div>
+    <>
+      <div className={atDoor ? "app-shell cover" : "app-shell"}>
+        <a className="skip-link" href="#main-content">
+          Skip to game
+        </a>
+        {(!mounted || !guest.credential || !roomId) && <StartHeader />}
+        {Boolean(guest.error) && (
+          <div className="mt-5 space-y-3">
+            <ErrorNotice
+              message={
+                guest.error instanceof GuestAccessError
+                  ? guest.error.message
+                  : gameError(guest.error)
+              }
+            />
+            <Button variant="outline" onClick={() => void guest.acquire().catch(() => {})}>
+              Reconnect
+            </Button>
+          </div>
+        )}
+        {!mounted || !guest.credential ? (
+          <main
+            id="main-content"
+            className="loading-screen"
+            role="status"
+            data-waiting-for-app={!mounted || undefined}
+          >
+            <Brand />
+            {!guest.error && <p>Connecting to Poppycock…</p>}
+          </main>
+        ) : roomId ? (
+          <RoomBoundary
+            key={guest.credential}
+            recover={() => void guest.refresh().catch(() => {})}
+            exit={exit}
+          >
+            <Room roomId={roomId} token={guest.credential} exit={exit} />
+          </RoomBoundary>
+        ) : (
+          <main id="main-content">
+            <Entrance token={guest.credential} initialCode={joinCode} enter={enter} />
+          </main>
+        )}
+        {!atDoor && (
+          <footer className="site-footer">
+            <Brand />
+            <p>
+              A{" "}
+              <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
+                Misty Step<span className="sr-only"> (opens in a new tab)</span>
+              </a>{" "}
+              game. Built with{" "}
+              <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">
+                Parlor<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              . <a href="/changelog">Changelog</a>
+            </p>
+          </footer>
+        )}
+      </div>
+      {atDoor && <ClosingScene />}
+    </>
   );
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.1](https://github.com/misty-step/poppycock/compare/v1.5.0...v1.5.1) (2026-12-14)
+
+- Go straight to creating or joining a table. The practice question has retired.
+- Scroll down to meet the rooster’s friends and find Misty Step, Parlor and the changelog.
+
 ## [1.5.0](https://github.com/misty-step/poppycock/compare/v1.4.1...v1.5.0) (2026-12-14)
 
 - Meet the house rooster. Deal a game in ink and vermilion, with sounds you can mute from any screen.
