@@ -31,8 +31,10 @@ import { avatarForSeat } from "@/lib/avatars";
 import { useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { SoundButton, useDealSounds } from "@/components/table-sound";
 import { ThemeButton } from "@/components/appearance";
 import { Entrance } from "@/components/entrance";
+import { RoundBook } from "@/components/reveal";
 import { GameStage } from "@/components/game-stage";
 import {
   Brand,
@@ -69,10 +71,11 @@ type RosterEntry = {
 function StartHeader() {
   return (
     <header className="site-header">
-      <Brand />
+      <a className="maker" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">Misty Step<span className="sr-only"> (opens in a new tab)</span></a>
       <div className="header-tools">
         <RulesDialog />
-        <ThemeButton />
+        <SoundButton />
+<ThemeButton />
       </div>
     </header>
   );
@@ -166,6 +169,7 @@ export default function Home() {
           role="status"
           data-waiting-for-app={!mounted || undefined}
         >
+          <Brand />
           {!guest.error && <p>Connecting to Poppycock…</p>}
         </main>
       ) : roomId ? (
@@ -182,7 +186,7 @@ export default function Home() {
         </main>
       )}
       <footer className="site-footer">
-        <span>Good friends. Questionable answers.</span>
+        <Brand />
         <p>
           A{" "}
           <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
@@ -317,6 +321,7 @@ function Roster({
 function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exit: () => void }) {
   const state = useQuery(api.rooms.getRoomState, { roomId, guestToken: token });
   const game = useQuery(api.game.view, { roomId, guestToken: token });
+  useDealSounds(game);
   const avatars = useQuery(api.avatars.forRoom, { roomId, guestToken: token });
   const heartbeatMutation = useMutation(api.rooms.heartbeat);
   const leave = useMutation(api.rooms.leaveRoom);
@@ -497,7 +502,8 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             <span className="hidden sm:inline">Room</span>
             <strong>{state.room.code}</strong>
           </Button>
-          <ThemeButton />
+          <SoundButton />
+<ThemeButton />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -558,6 +564,8 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
         {active ? (
           <GameStage
             game={game}
+            roomId={roomId}
+            members={state.members.map(m=>m.playerId)}
             token={token}
             host={host}
             online={online}
@@ -579,16 +587,17 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                         : `${leaders.length} players tie for first`
                     : game?.phase === "abandoned"
                       ? "Ready for another game?"
-                      : "Your table of tall tales"}
+                      : "The table is open"}
                 </h1>
                 <p className="supporting-copy">
                   {finished
                     ? "Take a bow. Then demand a rematch."
                     : game?.phase === "abandoned"
                       ? "The last game has ended. Your table is still open."
-                      : "Invite your favorite troublemakers. One phone each."}
+                      : "Share the room code or have friends scan the invitation."}
                 </p>
               </div>
+              {finished ? <span className="bird winner" aria-hidden="true"/> : <img className="lobby-bird" src="/brand/dealer.webp" width="156" height="116" alt=""/>}
               {finished && leaders.length === 1 && (
                 <div className="winner-portrait hidden sm:block">
                   <Face playerId={leaders[0]!.playerId} seat={leaders[0]!.seatIndex} />
@@ -597,7 +606,10 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             </section>
             {finished ? (
               <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="min-w-0 space-y-8">
                 <Scoreboard game={game} final />
+                <RoundBook final key={game.gameId} roomId={roomId} token={token} game={game} viewerId={state.viewerPlayerId}/>
+                </div>
                 <section className="surface-panel">
                   <h2 className="section-title">Same table, next game</h2>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -618,11 +630,9 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             ) : (
               <div className="lobby-grid">
                 <aside className="invite-board">
-                  <h2 className="section-title mb-2">Invite your friends</h2>
-                  <p className="mb-5 text-sm text-muted-foreground">
-                    Friends use this code to join your table.
-                  </p>
-                  <Invitation code={state.room.code} url={joinUrl} showQr={false} />
+
+
+                  <Invitation code={state.room.code} url={joinUrl} />
                   <Button
                     variant="ghost"
                     className="mt-3 w-full"
@@ -631,12 +641,12 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                       setDialog("invite");
                     }}
                   >
-                    Show QR code
+                    Open invitation
                   </Button>
                 </aside>
                 <section className="surface-panel roster-panel">
                   <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
-                    <h2 className="section-title">Your fellow fibbers</h2>
+                    <h2 className="section-title">At the table</h2>
                     <p className="text-sm text-muted-foreground tabular-nums">
                       {state.members.length} of 12 players
                     </p>
@@ -646,6 +656,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                     viewerId={state.viewerPlayerId}
                     onChangeAvatar={openAvatar}
                   />
+                  {present < 3 && <div className="empty-seats" aria-hidden="true">{Array.from({length:3-present},(_,i)=><span key={i}>+</span>)}<span>Waiting for friends</span></div>}
                   {startAction}
                 </section>
               </div>

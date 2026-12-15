@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./press.css";
 
 @source "../app";
 @source "../components";
@@ -138,7 +139,7 @@
 @layer components {
   .app-shell {
     width: 100%;
-    max-width: 1144px;
+    max-width: 1112px;
     display: flex;
     min-height: 100svh;
     flex-direction: column;
@@ -201,210 +202,6 @@
     border-radius: var(--mb-card-radius);
     background: var(--card);
     padding: clamp(18px, 3vw, 28px);
-  }
-  .entrance-layout {
-    display: grid;
-    align-items: center;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding: 32px 0 28px;
-  }
-  .direct-invite {
-    max-width: 26rem;
-    margin: clamp(20px, 6vw, 60px) auto;
-  }
-  .entrance-intro {
-    container-type: inline-size;
-  }
-  .entrance-title {
-    font: 400 clamp(3.25rem, 16cqi, 7.35rem)/0.98 var(--mb-display);
-    letter-spacing: -0.025em;
-  }
-  .entrance-title em {
-    display: block;
-    color: var(--mb-accent-text);
-  }
-  .entrance-intro > p {
-    margin-top: clamp(14px, 3vw, 28px);
-    max-width: 40ch;
-    font-size: clamp(1rem, 3.45cqi, 1.32rem);
-    line-height: 1.48;
-  }
-  .party-details,
-  .sample-label,
-  .round-category,
-  .round-marker,
-  .reveal-heading {
-    font: 500 0.75rem/1.5 var(--mb-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.055em;
-  }
-  .party-details {
-    margin-top: 24px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-  }
-  .party-details li + li::before {
-    content: "/";
-    margin-right: 16px;
-    color: var(--mb-accent-text);
-  }
-  .entrance-panel {
-    position: relative;
-  }
-  .ticket-head {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 22px;
-  }
-  .ticket-head .double-act {
-    order: 1;
-    width: min(34%, 112px);
-    transform: rotate(-8deg);
-
-    pointer-events: none;
-  }
-  .ticket-head .section-title {
-    font-size: clamp(2rem, 3.2vw, 2.75rem);
-    max-width: 8ch;
-    pointer-events: none;
-  }
-  .print-field {
-    position: absolute;
-    inset: -20px -18px -20px 33%;
-    z-index: -1;
-    mask-image: radial-gradient(ellipse at 56% 50%, black 0%, transparent 70%);
-    background: radial-gradient(var(--mb-accent) 0.9px, transparent 1px) 0 0 / 6px 6px;
-  }
-  .print-field canvas {
-    pointer-events: none;
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  .sample {
-    display: grid;
-    align-items: center;
-    gap: 18px;
-    grid-column: 1 / -1;
-    border-top: 1px solid var(--input);
-    padding-top: 26px;
-  }
-  .sample-label {
-    margin-bottom: 6px;
-    color: var(--mb-accent-text);
-  }
-  .sample-options {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  }
-  .sample-options button {
-    display: flex;
-    align-items: center;
-    min-height: 64px;
-    gap: 16px;
-    padding: 14px 18px;
-    border-radius: var(--mb-card-radius);
-    border: 1px solid var(--input);
-    text-align: left;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-  .sample-options span {
-    font: 500 0.875rem var(--mb-mono);
-    color: var(--mb-muted);
-  }
-  .sample-options button:enabled:hover {
-    background: var(--card);
-  }
-  .sample-options button:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 4px;
-  }
-  .sample-options [data-answer="true"] {
-    border-color: var(--success);
-    background: var(--success-surface);
-  }
-  .sample-options [data-answer="true"] span {
-    color: var(--success);
-  }
-  .sample-options [data-answer="bluff"] span {
-    color: var(--mb-accent-text);
-  }
-  .sample [role="status"] {
-    grid-column: 1 / -1;
-  }
-  .sample [role="status"]:empty {
-    display: none;
-  }
-  .sample a {
-    text-decoration: underline;
-  }
-  @media (min-width: 900px) {
-    .entrance-layout {
-      grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
-      gap: clamp(44px, 6vw, 84px);
-      padding-block: clamp(48px, 7vh, 84px) 44px;
-    }
-    .sample {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-    }
-  }
-  @media (max-width: 899px) {
-    .entrance-layout {
-      max-width: 34rem;
-      margin-inline: auto;
-    }
-    .ticket-head .section-title {
-      max-width: none;
-    }
-    .ticket-head .double-act {
-      width: min(26%, 86px);
-    }
-    .party-details {
-      font-size: 0.6875rem;
-      gap: 5px 9px;
-      margin-top: 16px;
-    }
-    .party-details li + li::before {
-      margin-right: 9px;
-    }
-  }
-  @media (max-width: 400px) {
-    .site-header .wordmark {
-      gap: 4px;
-    }
-    .site-header [data-slot="button"] {
-      padding-inline: 8px;
-    }
-    .site-header .header-tools {
-      gap: 0;
-    }
-    .party-details {
-      text-transform: none;
-      letter-spacing: 0;
-    }
-  }
-  @media (max-width: 359px) {
-    .wordmark .double-act {
-      width: 1.05em;
-    }
-    .party-details li:last-child::before {
-      content: none;
-    }
-    .party-details {
-      gap: 4px 10px;
-    }
-    .party-details li:last-child {
-      display: block;
-      flex-basis: 100%;
-    }
   }
   .face {
     position: relative;
@@ -491,10 +288,7 @@
   .invitation {
     container-type: inline-size;
   }
-  .invite-board .invitation {
-    padding-top: 20px;
-    border-top: 1px dashed var(--input);
-  }
+
   .table-code {
     display: block;
     font: 500 min(4rem, 28cqi)/1.25 var(--mb-mono);
@@ -672,9 +466,7 @@
     font-family: var(--mb-mono);
     font-weight: 500;
   }
-  .truth-slip .screen-title {
-    font-size: clamp(2rem, 4vw, 2.9rem);
-  }
+
   .option {
     display: flex;
     align-items: flex-start;
@@ -832,13 +624,13 @@
 
 @media (min-width: 768px) {
   .site-header {
-    min-height: 88px;
+    min-height: 76px;
   }
   .wordmark {
     font-size: 2.25rem;
   }
   .lobby-grid {
-    grid-template-columns: 304px minmax(0, 1fr);
+    grid-template-columns: minmax(260px, 35%) minmax(0, 1fr);
   }
   .lobby-heading {
     padding-top: 40px;

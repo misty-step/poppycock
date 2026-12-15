@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
+import { ArrowRight, Plus, LogIn, RotateCcw, Users, Layers3, Smartphone } from "lucide-react";
+import { sound } from "./table-sound";
 import { PrintField } from "./appearance";
 import { BusyIcon, DoubleAct, ErrorNotice } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
@@ -118,7 +120,7 @@ export function Entrance({
           ref={nameInput}
           id="name"
           name="displayName"
-          placeholder="Nickname"
+          placeholder="Enter a nickname"
           autoComplete="nickname"
           value={name}
           required
@@ -134,7 +136,7 @@ export function Entrance({
           onInvalid={(event) => setNameError(event.currentTarget.validationMessage)}
         />
         <p id="name-help" className="text-sm text-muted-foreground">
-          Shown to everyone at the table.
+          Your friends will see this name.
         </p>
         {nameError && <ErrorNotice id="name-error" message={nameError} />}
       </div>
@@ -186,7 +188,7 @@ export function Entrance({
       {error && <ErrorNotice id="entrance-error" message={error} />}
       <Button type="submit" disabled={busy} aria-busy={busy} className="w-full">
         {busy && <BusyIcon />}
-        {actionLabel}
+        {actionLabel} <ArrowRight aria-hidden="true" />
       </Button>
       <span className="sr-only" role="status">
         {busy ? (mode === "create" ? "Creating table." : "Joining table.") : ""}
@@ -201,31 +203,28 @@ export function Entrance({
     >
       {!directJoin && (
         <div className="entrance-intro">
-          <h1 id="entrance-title" className="entrance-title">
-            Your friends are <em>full of it.</em>
-          </h1>
-          <p>
-            Invent a believable answer to a peculiar question. Then find the truth among your
-            friends’ bluffs.
-          </p>
+          <div className="cover-art">
+            <PrintField />
+            <img src="/brand/dealer.webp" alt="" width="1000" height="744" fetchPriority="high" draggable={false} />
+          </div>
+          <h1 id="entrance-title" className="entrance-title">Poppy<em>cock</em></h1>
+          <p>Make up an answer. Spot the truth. <strong>Fool your friends.</strong></p>
           <ul className="party-details" aria-label="Game details">
-            <li>3–12 players</li>
-            <li>Six untimed rounds</li>
-            <li>One phone each</li>
+            <li><Users />3–12 players</li>
+            <li><Layers3 />6 rounds</li>
+            <li><Smartphone />1 phone each</li>
           </ul>
         </div>
       )}
 
+      <div className="card-stack">
       <div className="entrance-panel">
         <div className="ticket-head">
-          <PrintField />
           <DoubleAct />
           {directJoin ? (
-            <h1 id="entrance-title" className="section-title">
-              You’re invited.
-            </h1>
+            <h1 id="entrance-title" className="section-title">You’re invited.</h1>
           ) : (
-            <h2 className="section-title">Pull up a chair.</h2>
+            <h2 className="section-title">Take a seat</h2>
           )}
         </div>
         <Tabs
@@ -233,6 +232,7 @@ export function Entrance({
           onValueChange={(value) => {
             if (pending.current || value === mode || (value !== "create" && value !== "join"))
               return;
+            sound("turn");
             setMode(value);
             setError("");
             setNameError("");
@@ -243,10 +243,10 @@ export function Entrance({
         >
           <TabsList aria-label="Choose how to play" className="w-full">
             <TabsTrigger value="create" disabled={busy}>
-              Create table
+              <Plus aria-hidden="true"/> Create table
             </TabsTrigger>
             <TabsTrigger value="join" disabled={busy}>
-              Join table
+              <LogIn aria-hidden="true"/> Join table
             </TabsTrigger>
           </TabsList>
           <TabsContent value="create" className="mt-4">
@@ -256,6 +256,7 @@ export function Entrance({
             {mode === "join" && form}
           </TabsContent>
         </Tabs>
+      </div>
       </div>
 
       {!directJoin && <SampleQuestion />}
@@ -279,7 +280,7 @@ function SampleQuestion() {
             type="button"
             key={answer}
             disabled={!!choice}
-            onClick={() => setChoice(answer)}
+            onClick={() => { setChoice(answer); sound("reveal"); }}
             data-answer={choice ? (i === 1 ? "true" : "bluff") : undefined}
           >
             <span>{choice ? (i === 1 ? "Truth" : "Bluff") : i === 1 ? "B" : "A"}</span>
@@ -287,9 +288,9 @@ function SampleQuestion() {
           </button>
         ))}
       </div>
-      <p role="status">
+      <div className="sample-result" role="status">
         {choice && (
-          <>
+          <><p>
             {choice === "A thief of books" ? "You found the truth!" : "You bought the bluff!"} A
             biblioklept{" "}
             <a
@@ -299,10 +300,10 @@ function SampleQuestion() {
             >
               steals books
             </a>
-            . In a game, a correct vote earns two points. Fool a friend for one.
+            . In a game, a correct vote earns two points. Fool a friend for one.</p><Button size="sm" variant="outline" onClick={()=>setChoice(null)}><RotateCcw aria-hidden="true" /> Reset</Button>
           </>
         )}
-      </p>
+      </div>
     </section>
   );
 }

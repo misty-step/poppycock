@@ -1,4 +1,5 @@
 import Markdown from "react-markdown";
+import { SoundButton } from "@/components/table-sound";
 import { ThemeButton } from "@/components/appearance";
 import { Brand } from "@/components/game-ui";
 import versions from "../../.release-please-manifest.json";
@@ -18,7 +19,8 @@ export default function Changelog() {
         </a>
         <div className="header-tools">
           <a href="/">Back to the game</a>
-          <ThemeButton />
+          <SoundButton />
+<ThemeButton />
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-10 py-8 sm:py-12">

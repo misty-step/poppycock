@@ -184,7 +184,7 @@ export function RulesDialog({
               <h3>Write an answer</h3>
               <p>
                 Everyone gets the same question. Invent a believable answer and submit it. You can't
-                change it afterward.
+                change it afterward. For bragging rights, privately pick a friend you think will fall for it.
               </p>
             </div>
           </li>
@@ -204,7 +204,7 @@ export function RulesDialog({
               <h3>See who you fooled</h3>
               <p>
                 Reveal the truth, the bluffs, and the scores. Any player can start the next round
-                when the table is ready.
+                when the table is ready. Revisit earlier votes in the round book.
               </p>
             </div>
           </li>

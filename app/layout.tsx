@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@misty-step/manaburn/manaburn.css";
 import "@misty-step/manaburn/feedback.css";
 import { AppearanceProvider } from "@/components/appearance";
+import { TableSound } from "@/components/table-sound";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="mb-feedback">
         <AppearanceProvider>
+          <TableSound />
           <Providers>{children}</Providers>
         </AppearanceProvider>
       </body>
