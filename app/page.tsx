@@ -205,8 +205,9 @@ function useClock() {
   }, []);
   return now;
 }
-// WebKit can report navigator.onLine=false while a room is live. Treat
-// an offline event as an early warning until a new connection is made.
+// Some WebKit hosts report "offline" even when connectivity returns.
+// A fresh socket or an uncached response can clear a stale offline event.
+// A disconnected room socket always disables actions.
 function useRoomConnection() {
   const { isWebSocketConnected } = useConvexConnectionState();
   const [interrupted, setInterrupted] = useState(false);
@@ -227,6 +228,36 @@ function useRoomConnection() {
   useEffect(() => {
     if (isWebSocketConnected) setInterrupted(false);
   }, [isWebSocketConnected]);
+  useEffect(() => {
+    if (!interrupted || !isWebSocketConnected) return;
+    let delay = 1200;
+    let retry = window.setTimeout(probe, delay);
+    const controller = new AbortController();
+    async function probe() {
+      try {
+        const response = await fetch("/api/health", {
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
+        });
+        if (response.ok && (await response.json()).status === "ok" && !controller.signal.aborted) {
+          setInterrupted(false);
+          return;
+        }
+      } catch {
+        // An actual outage normally closes the socket and cancels this probe.
+      }
+      if (!controller.signal.aborted) {
+        delay = Math.min(15000, delay * 2);
+        retry = window.setTimeout(probe, delay);
+      }
+    }
+    return () => {
+      controller.abort();
+      window.clearTimeout(retry);
+    };
+  }, [interrupted, isWebSocketConnected]);
   return isWebSocketConnected && !interrupted;
 }
 

@@ -204,6 +204,14 @@ try {
   await joinTable("Bea", code);
   await joinTable("Cy", code);
   await expect(players.Ada.page.locator(".player-row")).toHaveCount(3);
+  // WebKit can emit a second offline event when the network comes back.
+  // Without any online event, a fresh response must clear the interruption.
+  const lobbyStart = players.Ada.page.getByRole("button", { name: "Start game", exact: true });
+  await expect(lobbyStart).toBeEnabled();
+  await players.Ada.page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(lobbyStart).toBeDisabled();
+  await expect(lobbyStart).toBeEnabled({ timeout: 15000 });
+  report.checks.push("A stale offline event clears on a live connection without a reload.");
   const initialIds = {};
   for (const name of ["Ada", "Bea", "Cy"]) initialIds[name] = (await room(name)).viewerPlayerId;
   expect(new Set(Object.values(initialIds)).size).toBe(3);
