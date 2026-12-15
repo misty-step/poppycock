@@ -1,5 +1,7 @@
 import type { GuestCredentialIssuer } from "@parlor/web";
 
+export class GuestAccessError extends Error {}
+
 function hasSeat() {
   try {
     return Boolean(localStorage.getItem("poppycock:room"));
@@ -25,13 +27,21 @@ export const issueGuest: GuestCredentialIssuer = async (input = { mode: "acquire
         credentials: "same-origin",
         signal: controller.signal,
       });
+      if (response.status === 401) {
+        throw new GuestAccessError(
+          "This browser can’t verify your seat. Try the browser you joined with and allow cookies. If the cookie is gone or expired, open a private window to join as a new guest.",
+        );
+      }
       retry = response.ok || response.status === 408 || response.status >= 500;
       if (!response.ok) throw new Error("Guest access failed.");
       // Await the body here so a stalled response is also bounded.
       return await response.json();
-    } catch {
+    } catch (error) {
+      if (error instanceof GuestAccessError) throw error;
       if (!retry || attempt === 2)
-        throw new Error("Guest access failed. Reconnect without clearing your browser data.");
+        throw new GuestAccessError(
+          "We couldn’t connect. Try again without clearing your browser data.",
+        );
     } finally {
       clearTimeout(timer);
     }

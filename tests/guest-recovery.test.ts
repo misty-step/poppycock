@@ -51,7 +51,7 @@ describe("interrupted guest startup", () => {
   it("surfaces a refused refresh without trying to replace an identity", async () => {
     const request = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
     vi.stubGlobal("fetch", request);
-    await expect(issueGuest({ mode: "refresh" })).rejects.toThrow("Reconnect");
+    await expect(issueGuest({ mode: "refresh" })).rejects.toThrow("browser you joined with");
     expect(request).toHaveBeenCalledTimes(1);
   });
 });
