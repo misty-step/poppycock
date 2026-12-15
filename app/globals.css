@@ -642,7 +642,6 @@
 }
 
 @media (max-width: 359px) {
-  .surface-panel,
   .invite-board {
     padding: 20px;
   }

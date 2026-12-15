@@ -477,7 +477,7 @@ label.option,
     margin: 6px 9px 14px;
   }
   .card-stack::before {
-    transform: translate(4px, -3px) rotate(3deg);
+    transform: translate(2px, -3px) rotate(2.25deg);
   }
   .card-stack::after {
     transform: rotate(-1.8deg);
@@ -1444,4 +1444,35 @@ label.option:not([data-own]):active {
   display: grid;
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 480px) {
+  .player-row .roster-name {
+    flex-basis: 5rem;
+  }
+  .player-row [data-slot="button"] {
+    margin-left: auto;
+    padding-inline: 6px;
+  }
+  .pick {
+    scroll-margin-bottom: 120px;
+  }
+  .card-stack::before,
+  .card-stack::after {
+    inset-block: 2px;
+    inset-inline: 2%;
+  }
+  .direct-invite .card-stack::before {
+    transform: rotate(1.9deg);
+  }
+}
+@media (min-height: 580px) {
+  .stage[data-phase="writing"] .action-dock {
+    position: sticky;
+  }
+}
+@media (max-width: 355px) {
+  .card-stack::before {
+    transform: rotate(1.7deg);
+  }
 }

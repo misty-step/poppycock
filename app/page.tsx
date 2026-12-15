@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Component,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { QRCodeDisplay, useHeartbeat, useWakeLock } from "@parlor/react";
@@ -213,19 +205,36 @@ function useClock() {
   }, []);
   return now;
 }
-function subscribeNetwork(change: () => void) {
-  window.addEventListener("online", change);
-  window.addEventListener("offline", change);
-  return () => {
-    window.removeEventListener("online", change);
-    window.removeEventListener("offline", change);
-  };
+// WebKit can report navigator.onLine=false while a room is live. Treat
+// an offline event as an early warning until a new connection is made.
+function useRoomConnection() {
+  const { isWebSocketConnected } = useConvexConnectionState();
+  const [interrupted, setInterrupted] = useState(false);
+  useEffect(() => {
+    function offline() {
+      setInterrupted(true);
+    }
+    function online() {
+      setInterrupted(false);
+    }
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+    };
+  }, []);
+  useEffect(() => {
+    if (isWebSocketConnected) setInterrupted(false);
+  }, [isWebSocketConnected]);
+  return isWebSocketConnected && !interrupted;
 }
+
 function createRequestId() {
   return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
 
-function Invitation({ code, url, showQr = true }: { code: string; url: string; showQr?: boolean }) {
+function Invitation({ code, url }: { code: string; url: string }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
   const link = useRef<HTMLInputElement>(null);
@@ -249,11 +258,9 @@ function Invitation({ code, url, showQr = true }: { code: string; url: string; s
         <p className="text-sm text-muted-foreground">Room code</p>
         <strong className="table-code">{code}</strong>
       </div>
-      {showQr && (
-        <div className="mx-auto flex w-fit max-w-full rounded-md bg-white p-3">
-          <QRCodeDisplay value={url} size={144} label={`Scan to join table ${code}`} />
-        </div>
-      )}
+      <div className="mx-auto flex w-fit max-w-full rounded-md bg-white p-3">
+        <QRCodeDisplay value={url} size={144} label={`Scan to join table ${code}`} />
+      </div>
       <Button variant="outline" className="w-full" onClick={() => void copy()}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Link copied" : "Copy invite link"}
@@ -297,7 +304,9 @@ function Roster({
             <strong>
               {member.displayName}
               {member.playerId === viewerId && (
-                <span className="ml-1 font-normal text-muted-foreground">(you)</span>
+                <span className="ml-1 font-normal text-muted-foreground whitespace-nowrap">
+                  (you)
+                </span>
               )}
             </strong>
             <small>
@@ -334,12 +343,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
     },
   });
   useWakeLock({ enabled: true });
-  const connection = useConvexConnectionState();
-  const browserOnline = useSyncExternalStore(
-    subscribeNetwork,
-    () => navigator.onLine,
-    () => true,
-  );
+  const online = useRoomConnection();
   const now = useClock();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -368,7 +372,6 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
     );
   const host = state.room.hostPlayerId === state.viewerPlayerId;
   const hostName = state.members.find((member) => member.isHost)?.displayName ?? "The host";
-  const online = browserOnline && connection.isWebSocketConnected;
   const active = game && !["finished", "abandoned"].includes(game.phase);
   const joinUrl = `${window.location.origin}/?join=${state.room.code}`;
   const seats = new Map(game?.players.map((player) => [player.playerId, player.seatIndex]));
