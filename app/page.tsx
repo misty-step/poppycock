@@ -155,7 +155,12 @@ export default function Home() {
         </div>
       )}
       {!mounted || !guest.credential ? (
-        <main id="main-content" className="loading-screen" role="status">
+        <main
+          id="main-content"
+          className="loading-screen"
+          role="status"
+          data-waiting-for-app={!mounted || undefined}
+        >
           <p>Connecting to Poppycock…</p>
         </main>
       ) : roomId ? (

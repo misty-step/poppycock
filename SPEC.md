@@ -104,6 +104,10 @@ Criteria:
    `SENTRY_ENVIRONMENT`, `APP_ENV`, `ENVIRONMENT`, `NODE_ENV`, else `development`.
    Any other value SHALL yield that fallback and SHALL never be reflected.
 
+7. WHEN a deployment interrupts startup, THE SYSTEM SHALL recover a temporary
+   asset or guest issuer failure without erasing the signed identity. A retained
+   seat must require refresh even when its cached access token is gone.
+
 No-gos: no account requirement, dual writable backends or private game content in
 diagnostics. External uptime coverage is not implied by the internal health route.
 

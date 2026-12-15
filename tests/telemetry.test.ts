@@ -45,6 +45,7 @@ describe("backend telemetry privacy and invocation compatibility", () => {
     const options = sentryOptions({ SENTRY_ENVIRONMENT: "production", SENTRY_RELEASE: "sha" });
     expect(options.environment).toBe("production");
     expect(options.release).toBe("sha");
+    expect(sentryOptions({ SENTRY_RELEASE: "old", POPPYCOCK_REVISION: "new" }).release).toBe("new");
     expect(options.defaultIntegrations).toBe(false);
     expect(options.dataCollection?.httpBodies).toEqual([]);
     expect(options.dataCollection?.userInfo).toBe(false);

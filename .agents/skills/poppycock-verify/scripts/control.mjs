@@ -108,7 +108,7 @@ async function production() {
   evidencePage = page;
   page.setDefaultTimeout(15000);
   stage = "production guest acquisition recovery through rendered Reconnect";
-  await page.route("**/api/guest", (route) => route.abort("failed"), { times: 1 });
+  await page.route("**/api/guest", (route) => route.abort("failed"), { times: 3 });
   await page.goto(live);
   const reconnect = page.getByRole("button", { name: "Reconnect", exact: true });
   await expect(reconnect).toBeVisible();
@@ -124,7 +124,7 @@ async function production() {
   await expect(reconnect).toBeHidden();
   await expect(page.getByLabel("Your name")).toBeVisible();
   check(
-    "First guest request fails without a cookie; rendered Reconnect acquires a session without reload",
+    "Initial guest retries fail without a cookie; rendered Reconnect acquires a session without reload",
   );
   const identity = () =>
     page.evaluate(() => {
