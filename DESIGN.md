@@ -1,18 +1,18 @@
 ---
 version: "3.1"
 name: Poppycock
-description: A double act in ink and vermilion, set in Misty Step’s Manaburn house style.
+description: The house rooster in ink and vermilion, set in Misty Step’s Manaburn house style.
 ---
 
 # Poppycock
 
-Poppycock is a table game for three to twelve people with a phone each. Friends try to sell each other improbable stories. Give the game the confidence of a printed broadside and a pair of untrustworthy narrators.
+Poppycock is a table game for three to twelve people with a phone each. Friends try to sell each other improbable stories. Give the game the confidence of a printed broadside and an untrustworthy dealer.
 
 ## The house bird
 
-Make this feel like opening a beautifully printed box of playing cards from Misty Step. A smug vermilion rooster hides a hand of cards. The two squinting quotation marks are the house mark and the bird’s accomplices. Keep the forty-eight familiar player portraits. Give the bird the stage at the entrance, then give the players the spotlight. Use black ink, warm paper, vermilion, sparse gold and a dark slate night edition. Bring the Manaburn halftone, type and palette into the printing. Allow hard shadows, ruled edges, ink stamps and worn illustrated textures. Avoid a wall of panels.
+Make this feel like opening a beautifully printed box of playing cards from Misty Step. A smug vermilion rooster hides a hand of cards. His sly profile is the Poppycock logo. Use the same head in the masthead, loading screen, footer, README, browser tabs and installed app. Keep space around the comb and beak for platform masks. Keep the forty-eight familiar player portraits. Give the bird the stage at the entrance, then give the players the spotlight. Use black ink, warm paper, vermilion, sparse gold and a dark slate night edition. Bring the Manaburn halftone, type and palette into the printing. Allow hard shadows, ruled edges, ink stamps and worn illustrated textures. Avoid a wall of panels.
 
-The box cover pairs a large illustrated title with a playable invitation. Make the promise in one breath. Create and join are immediate. An invitation skips the cover and prefills the code. Keep Poppycock in the masthead with the quote pair, rules, sound and theme. No practice step. Let the visitor scroll into a full-bleed illustrated closing scene in the same ink and vermilion as the dealer. Stage the title, game details, maker credit, Parlor and changelog links against the art. Keep controls and live play clear of the scene.
+The box cover pairs a large illustrated title with a playable invitation. Make the promise in one breath. Create and join are immediate. An invitation skips the cover and prefills the code. Keep Poppycock in the masthead with the rooster, rules, sound and theme. No practice step. Let the visitor scroll into a full-bleed illustrated closing scene in the same ink and vermilion as the dealer. Stage the title, game details, maker credit, Parlor and changelog links against the art. Keep controls and live play clear of the scene.
 
 ## Material and type
 

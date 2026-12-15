@@ -4,7 +4,7 @@ The payoff is hearing “You believed *that*?” across the table. Three to twel
 
 ## Take a seat
 
-The cover shows the game and lets friends create or join a table immediately. Keep the rooster and quotation marks. Skip practice. Give Poppycock the masthead and credit Misty Step and Parlor in an illustrated closing scene below the game.
+The cover shows the game and lets friends create or join a table immediately. The rooster identifies Poppycock everywhere, from browser tab to home screen. Skip practice. Give Poppycock the masthead and credit Misty Step and Parlor in an illustrated closing scene below the game.
 
 ## Read your friends
 

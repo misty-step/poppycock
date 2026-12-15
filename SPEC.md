@@ -121,8 +121,8 @@ belongs to Poppycock. The illustrated footer includes player count, round count,
 phone requirements and links to Misty Step, Parlor and the changelog.
 The game follows the device appearance until the player chooses light or dark.
 The preference survives a refresh, and returning to system follows later changes.
-The entrance, table, six rounds, results and changelog share Poppycock’s double
-quotation mark and the Manaburn typography and palettes. No appearance change
+The entrance, table, six rounds, results and changelog share Poppycock’s rooster
+logo and the Manaburn typography and palettes. The favicon, Apple touch icon and both standard and maskable app icons carry the same rooster. No appearance change
 affects guest identity, a pending answer, a locked vote or the visibility of truth.
 
 ## US-006 Read a friend and relive the round
