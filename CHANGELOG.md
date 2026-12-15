@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.4.1](https://github.com/misty-step/poppycock/compare/v1.4.0...v1.4.1) (2026-12-14)
+
+- Keep your seat through game updates. If an update interrupts joining, Poppycock retries without clearing your identity.
+
 ## [1.4.0](https://github.com/misty-step/poppycock/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 - Try a practice bluff while friends gather. It stays out of your game and your score.

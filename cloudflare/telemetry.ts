@@ -19,10 +19,11 @@ export function privateEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
 }
 
 export function sentryOptions(env: BackendEnv): Sentry.CloudflareOptions {
+  const release = env.POPPYCOCK_REVISION ?? env.SENTRY_RELEASE;
   return {
     dsn: typeof env.SENTRY_DSN === "string" ? env.SENTRY_DSN : undefined,
     environment: env.SENTRY_ENVIRONMENT === "production" ? "production" : "preview",
-    release: typeof env.SENTRY_RELEASE === "string" ? env.SENTRY_RELEASE : undefined,
+    release: typeof release === "string" ? release : undefined,
     dataCollection: {
       userInfo: false,
       cookies: false,

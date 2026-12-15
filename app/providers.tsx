@@ -2,24 +2,10 @@
 
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { useGuestCredential, type UseGuestCredentialResult } from "@parlor/react";
-import type { GuestCredentialIssuer } from "@parlor/web";
+import { issueGuest } from "../lib/guest-issuer";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { browserBackendUrl } from "../lib/backend-url";
 
-const issuer: GuestCredentialIssuer = async (input) => {
-  const response = await fetch("/api/guest", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input ?? {}),
-    credentials: "same-origin",
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(
-      result.error ?? "Your seat could not be restored. Retry without clearing your browser data.",
-    );
-  return result;
-};
 const GuestContext = createContext<UseGuestCredentialResult | null>(null);
 export function useGuest() {
   const guest = useContext(GuestContext);
@@ -27,7 +13,11 @@ export function useGuest() {
   return guest;
 }
 function GuestProvider({ children }: { children: ReactNode }) {
-  const guest = useGuestCredential({ issuer, autoAcquire: true, key: "poppycock:credential" });
+  const guest = useGuestCredential({
+    issuer: issueGuest,
+    autoAcquire: true,
+    key: "poppycock:credential",
+  });
   return <GuestContext.Provider value={guest}>{children}</GuestContext.Provider>;
 }
 export function Providers({ children }: { children: ReactNode }) {

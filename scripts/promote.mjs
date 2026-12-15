@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
+import { startGuestCheck } from "./guest-continuity.mjs";
 import { assertCompatibleRollback } from "./rollback-compatibility.mjs";
 
 const revision = process.env.POPPYCOCK_REVISION;
@@ -18,18 +19,6 @@ if (!cloudflareBackend)
     process.env.CONVEX_DEPLOY_KEY?.startsWith("prod:fiery-spaniel-734|"),
     "Wrong backend key",
   );
-const required = (name) => {
-  assert.ok(process.env[name], `Missing ${name}`);
-  return process.env[name];
-};
-const secretBindings = {
-  POPPYCOCK_BACKEND_ADMIN_KEY: required("POPPYCOCK_PRODUCTION_BACKEND_ADMIN_KEY"),
-  PARLOR_GUEST_TOKEN_KEYS: required("POPPYCOCK_PARLOR_GUEST_TOKEN_KEYS"),
-  POPPYCOCK_CONTINUITY_SECRET: required("POPPYCOCK_CONTINUITY_SECRET"),
-  SENTRY_DSN: required("POPPYCOCK_SENTRY_DSN"),
-  SENTRY_RELEASE: revision,
-};
-
 const api =
   "https://api.cloudflare.com/client/v4/accounts/b069014f6a46558ea9146fb6c4ff8f6c/workers/scripts/poppycock";
 async function provider(path) {
@@ -71,13 +60,11 @@ try {
       "--message",
       revision,
     ]);
+  const confirmGuest = await startGuestCheck();
   workerAttempted = true;
-  run(["wrangler", "deploy", "--message", revision]);
-  // Bind the granted original identity keys unchanged, by stdin, never argv or logs.
-  execFileSync("pnpm", ["exec", "wrangler", "secret", "bulk"], {
-    input: JSON.stringify(secretBindings),
-    stdio: ["pipe", "inherit", "inherit"],
-  });
+  // Wrangler carries the serving Worker's secret bindings across deployments.
+  // A routine code release must never rewrite guest keys or switch Worker twice.
+  run(["wrangler", "deploy", "--message", revision, "--var", "POPPYCOCK_REVISION:" + revision]);
   receipt.worker = (await provider("deployments")).deployments[0];
   for (let attempt = 0; ; attempt++) {
     try {
@@ -101,6 +88,8 @@ try {
       });
       assert.equal(notes.status, 200);
       assert.ok((await notes.text()).includes(version));
+      await confirmGuest();
+      receipt.guestContinuity = true;
       break;
     } catch (error) {
       if (attempt === 11) throw error;

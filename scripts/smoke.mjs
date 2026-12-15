@@ -149,7 +149,7 @@ try {
     page.setDefaultTimeout(15000);
     players[name] = { context, page };
     if (name === "Ada") {
-      await page.route("**/api/guest", (route) => route.abort("failed"), { times: 1 });
+      await page.route("**/api/guest", (route) => route.abort("failed"), { times: 3 });
     }
     await page.goto(base);
     if (name === "Ada") {
@@ -169,7 +169,7 @@ try {
       expect(response.status()).toBe(200);
       await expect(reconnect).toBeHidden();
       report.checks.push(
-        "First guest request fails before a cookie is set; Reconnect acquires a real session without reloading.",
+        "Initial guest retries fail before a cookie is set; Reconnect acquires a real session without reloading.",
       );
     }
     await expect(page.getByLabel("Your name")).toBeVisible();

@@ -26,6 +26,7 @@ import {
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { gameError } from "@/lib/game-error";
+import { GuestAccessError } from "@/lib/guest-issuer";
 import { avatarForSeat } from "@/lib/avatars";
 import { useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
@@ -148,15 +149,24 @@ export default function Home() {
       {(!mounted || !guest.credential || !roomId) && <StartHeader />}
       {Boolean(guest.error) && (
         <div className="mt-5 space-y-3">
-          <ErrorNotice message={gameError(guest.error)} />
+          <ErrorNotice
+            message={
+              guest.error instanceof GuestAccessError ? guest.error.message : gameError(guest.error)
+            }
+          />
           <Button variant="outline" onClick={() => void guest.acquire().catch(() => {})}>
             Reconnect
           </Button>
         </div>
       )}
       {!mounted || !guest.credential ? (
-        <main id="main-content" className="loading-screen" role="status">
-          <p>Connecting to Poppycock…</p>
+        <main
+          id="main-content"
+          className="loading-screen"
+          role="status"
+          data-waiting-for-app={!mounted || undefined}
+        >
+          {!guest.error && <p>Connecting to Poppycock…</p>}
         </main>
       ) : roomId ? (
         <RoomBoundary
