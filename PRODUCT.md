@@ -1,0 +1,15 @@
+# Poppycock
+
+The payoff is hearing “You believed *that*?” across the table. Three to twelve friends on their own phones invent plausible answers to peculiar questions, vote in secret and unmask each other. Six untimed rounds, no account, one invitation. Keep the table for a rematch.
+
+## Read your friends
+
+Write for someone in particular. You can privately pick a friend you think will bite before the vote closes. The prediction lives on this device for the round, is optional and carries no points. Give waiting players a reason to stay with the table. Keep writing and voting simultaneous and move on when everyone eligible finishes. A host can still choose to skip unfinished turns.
+
+A ballot is anonymous. Make a choice, reconsider it and seal it. Reveal who sold you a bluff, who bought yours, how your prediction went and what you earned. Credit every coauthor. Show the truth and its source. Let people play back the votes, revisit a missed reveal during the same game and find the best bluffs at the end. Count a point per person fooled, two for finding or writing the truth. Keep ties.
+
+## Trust
+
+Preserve Parlor guests, invitations, seats, portraits, active rooms, accepted answers, votes and scores across a release. Only the authenticated player sees their writing and vote receipts before reveal. Recaps contain only completed rounds of the current game, available to the table. Keep predictions off the wire. No timers, generated opponents, adjudication service or tracking of private play. The practice question is separate from the live deck.
+
+[SPEC.md](SPEC.md) defines the testable stories. [DESIGN.md](DESIGN.md) defines the experience.
