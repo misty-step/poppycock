@@ -1,4 +1,5 @@
 import Markdown from "react-markdown";
+import { ThemeButton } from "@/components/appearance";
 import { Brand } from "@/components/game-ui";
 import versions from "../../.release-please-manifest.json";
 import styles from "./notes.module.css";
@@ -15,7 +16,10 @@ export default function Changelog() {
         <a href="/">
           <Brand />
         </a>
-        <a href="/">Back to the game</a>
+        <div className="header-tools">
+          <a href="/">Back to the game</a>
+          <ThemeButton />
+        </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-10 py-8 sm:py-12">
         <div className="space-y-3">

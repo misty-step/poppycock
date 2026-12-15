@@ -108,3 +108,13 @@ No-gos: no account requirement, dual writable backends or private game content i
 diagnostics. External uptime coverage is not implied by the internal health route.
 
 Evidence: `tests/health.test.ts`, `tests/telemetry.test.ts`, `scripts/verify-worker.mjs`
+
+## US-005 Read and try Poppycock before playing
+
+A player can create or join a table immediately, or try a sample bluff without
+starting a game or affecting the deck. An invitation opens the prefilled join form.
+The game follows the device appearance until the player chooses light or dark.
+The preference survives a refresh, and returning to system follows later changes.
+The entrance, table, six rounds, results and changelog share Poppycock’s double
+quotation mark and the Manaburn typography and palettes. No appearance change
+affects guest identity, a pending answer, a locked vote or the visibility of truth.

@@ -9,6 +9,10 @@ if (convexUrl && convexUrl !== BACKEND_BASE_PATH)
 if (siteUrl) allowedDevOrigins.push(new URL(siteUrl).hostname);
 const config: NextConfig = {
   env: {
+    MANABURN_THEME_INIT: readFileSync(
+      "node_modules/@misty-step/manaburn/src/theme-init.js",
+      "utf8",
+    ),
     POPPYCOCK_REVISION: process.env.POPPYCOCK_REVISION ?? "development",
     POPPYCOCK_RELEASE_NOTES: readFileSync("CHANGELOG.md", "utf8"),
   },

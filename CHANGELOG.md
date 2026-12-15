@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0](https://github.com/misty-step/poppycock/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+- Try a practice bluff while friends gather. It stays out of your game and your score.
+- Meet the two new faces of Poppycock. Follow the system theme or switch between paper and slate, from the first invitation through the final standings.
+- Check the serving release and backend readiness at either health address.
+
 ## [1.3.0](https://github.com/misty-step/poppycock/compare/v1.2.0...v1.3.0) (2026-10-15)
 
 

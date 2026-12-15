@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
-import { Face } from "@/app/avatar";
-import { BusyIcon, ErrorNotice } from "@/components/game-ui";
+import { PrintField } from "./appearance";
+import { BusyIcon, DoubleAct, ErrorNotice } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -108,7 +108,7 @@ export function Entrance({
       aria-label={actionLabel}
       aria-busy={busy}
       aria-describedby={error ? "entrance-error" : undefined}
-      className="grid min-w-0 gap-6"
+      className="grid min-w-0 gap-5"
     >
       <div className="grid min-w-0 gap-2">
         <label htmlFor="name" className="text-base font-bold">
@@ -118,6 +118,7 @@ export function Entrance({
           ref={nameInput}
           id="name"
           name="displayName"
+          placeholder="Nickname"
           autoComplete="nickname"
           value={name}
           required
@@ -133,7 +134,7 @@ export function Entrance({
           onInvalid={(event) => setNameError(event.currentTarget.validationMessage)}
         />
         <p id="name-help" className="text-sm text-muted-foreground">
-          Shown to other players.
+          Shown to everyone at the table.
         </p>
         {nameError && <ErrorNotice id="name-error" message={nameError} />}
       </div>
@@ -147,6 +148,7 @@ export function Entrance({
             ref={codeInput}
             id="code"
             name="roomCode"
+            placeholder="ABCD"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -195,25 +197,18 @@ export function Entrance({
   return (
     <section
       aria-labelledby="entrance-title"
-      className={
-        directJoin
-          ? "mx-auto w-full max-w-lg py-6 sm:py-8 lg:py-12"
-          : "entrance-layout grid min-w-0 gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-x-12 lg:gap-y-8 lg:py-10"
-      }
+      className={directJoin ? "direct-invite" : "entrance-layout"}
     >
       {!directJoin && (
-        <div className="entrance-intro min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
-          <h1 id="entrance-title" className="entrance-title font-display text-hero text-balance">
-            Your friends are full of it.
+        <div className="entrance-intro">
+          <h1 id="entrance-title" className="entrance-title">
+            Your friends are <em>full of it.</em>
           </h1>
-          <p className="max-w-lg text-base leading-relaxed sm:text-lg">
-            Invent a convincing answer to a weird question. Fool your friends, then find the truth
-            hiding among the bluffs.
+          <p>
+            Invent a believable answer to a peculiar question. Then find the truth among your
+            friends’ bluffs.
           </p>
-          <ul
-            className="party-details flex flex-wrap gap-2 text-sm font-bold"
-            aria-label="Game details"
-          >
+          <ul className="party-details" aria-label="Game details">
             <li>3–12 players</li>
             <li>Six untimed rounds</li>
             <li>One phone each</li>
@@ -221,26 +216,16 @@ export function Entrance({
         </div>
       )}
 
-      <div className="entrance-panel min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <div className="mb-5 flex items-start justify-between gap-3 border-b-2 border-dashed border-border pb-5">
-          <div className="min-w-0 space-y-2">
-            {directJoin ? (
-              <h1 id="entrance-title" className="screen-title text-balance">
-                You’re invited.
-              </h1>
-            ) : (
-              <h2 className="font-display text-3xl leading-tight">Pull up a chair.</h2>
-            )}
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {directJoin
-                ? "Check your name and room code, then join your friends."
-                : "Create a table or join one with your room code."}
-            </p>
-          </div>
-          {directJoin && (
-            <div aria-hidden="true" className="shrink-0">
-              <Face avatarId="pigeon" small />
-            </div>
+      <div className="entrance-panel">
+        <div className="ticket-head">
+          <PrintField />
+          <DoubleAct />
+          {directJoin ? (
+            <h1 id="entrance-title" className="section-title">
+              You’re invited.
+            </h1>
+          ) : (
+            <h2 className="section-title">Pull up a chair.</h2>
           )}
         </div>
         <Tabs
@@ -273,29 +258,51 @@ export function Entrance({
         </Tabs>
       </div>
 
-      {!directJoin && (
-        <figure className="bluff-scene min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
-          <figcaption className="bluff-card relative max-w-lg space-y-2 wrap-anywhere">
-            <p className="text-sm text-muted-foreground">
-              Example bluff for “What was a knocker-up?”
-            </p>
-            <blockquote className="font-display text-2xl leading-tight sm:text-3xl">
-              “A carpenter who tested door knockers.”
-            </blockquote>
-          </figcaption>
-          <div aria-hidden="true" className="bluff-cast flex items-end -space-x-3 pl-4">
-            <div className="-rotate-6">
-              <Face avatarId="pigeon" />
-            </div>
-            <div className="relative z-10 mb-2 rotate-3">
-              <Face avatarId="cool_frog" />
-            </div>
-            <div className="rotate-12">
-              <Face avatarId="skeleton" />
-            </div>
-          </div>
-        </figure>
-      )}
+      {!directJoin && <SampleQuestion />}
+    </section>
+  );
+}
+
+function SampleQuestion() {
+  const [choice, setChoice] = useState<string | null>(null);
+  return (
+    <section className="sample" aria-labelledby="sample-title">
+      <div>
+        <p className="sample-label">Practice · Pick the truth</p>
+        <h2 id="sample-title" className="section-title">
+          What’s a biblioklept?
+        </h2>
+      </div>
+      <div className="sample-options">
+        {["A binder of rare books", "A thief of books"].map((answer, i) => (
+          <button
+            type="button"
+            key={answer}
+            disabled={!!choice}
+            onClick={() => setChoice(answer)}
+            data-answer={choice ? (i === 1 ? "true" : "bluff") : undefined}
+          >
+            <span>{choice ? (i === 1 ? "Truth" : "Bluff") : i === 1 ? "B" : "A"}</span>
+            {answer}
+          </button>
+        ))}
+      </div>
+      <p role="status">
+        {choice && (
+          <>
+            {choice === "A thief of books" ? "You found the truth!" : "You bought the bluff!"} A
+            biblioklept{" "}
+            <a
+              href="https://www.dictionary.com/browse/biblioklept"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              steals books
+            </a>
+            . In a game, a correct vote earns two points. Fool a friend for one.
+          </>
+        )}
+      </p>
     </section>
   );
 }

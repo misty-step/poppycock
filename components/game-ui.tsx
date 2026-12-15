@@ -24,32 +24,50 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+export function DoubleAct() {
+  return (
+    <svg aria-hidden="true" className="double-act" viewBox="0 0 176 124" fill="var(--mb-ink)">
+      <g transform="rotate(-9 44 64)">
+        <path d="M40 6C16 6 3 25 3 46s14 39 39 39c-3 11-13 23-25 29l4 6c34-8 62-38 62-73C83 22 64 6 40 6Z" />
+        <g fill="var(--mb-surface)">
+          <ellipse cx="35" cy="40" rx="11" ry="15" />
+          <ellipse cx="59" cy="40" rx="11" ry="15" />
+        </g>
+        <ellipse cx="40" cy="41" rx="5" ry="8" />
+        <ellipse cx="64" cy="41" rx="5" ry="8" />
+        <path
+          d="M34 61Q46 69 58 58"
+          stroke="var(--mb-surface)"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+      </g>
+      <g fill="#1b1a16" transform="rotate(7 130 62)">
+        <path
+          fill="var(--mb-accent)"
+          d="M129 5C106 5 89 22 89 45c0 24 18 40 40 40-4 11-15 23-26 29l4 6c34-8 62-38 62-73 0-25-16-42-40-42Z"
+        />
+        <path fill="#f3efe5" d="M100 29l24 5v5c0 19-24 19-24 0ZM127 34l24-5v10c0 19-24 19-24 0Z" />
+        <ellipse cx="108" cy="41" rx="5" ry="7" />
+        <ellipse cx="135" cy="41" rx="5" ry="7" />
+        <path
+          d="M111 60Q126 72 142 55"
+          stroke="#1b1a16"
+          strokeWidth="4"
+          strokeLinecap="round"
+          fill="none"
+        />
+      </g>
+    </svg>
+  );
+}
+
 export function Brand() {
   return (
     <span className="wordmark" aria-label="Poppycock">
-      <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <rect x="6" y="7" width="56" height="56" rx="16" fill="#381B5E" />
-        <rect
-          x="4"
-          y="4"
-          width="56"
-          height="56"
-          rx="16"
-          fill="#FFF5D2"
-          stroke="#59268E"
-          strokeWidth="6"
-        />
-        <rect x="21.5" y="21" width="7" height="13" rx="3.5" fill="#3F2B66" />
-        <rect x="37.5" y="21" width="7" height="13" rx="3.5" fill="#3F2B66" />
-        <path
-          d="M 24 43 Q 33 53 42 43"
-          fill="none"
-          stroke="#3F2B66"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-        />
-      </svg>
-      poppycock<span aria-hidden="true">!</span>
+      <DoubleAct />
+      Poppycock
     </span>
   );
 }
@@ -148,7 +166,7 @@ export function RulesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open === undefined && (
         <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-          <CircleHelp aria-hidden="true" />
+          <CircleHelp className="hidden min-[360px]:block" aria-hidden="true" />
           How to play
         </DialogTrigger>
       )}

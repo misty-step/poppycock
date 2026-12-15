@@ -181,6 +181,22 @@ try {
   }));
   await capture("Ada", "front-door-desktop.png");
   await capture("Bea", "front-door-phone.png");
+  const practice = players.Ada.page;
+  await practice.getByRole("button", { name: /A binder of rare books/ }).click();
+  await expect(practice.getByText(/You bought the bluff/)).toBeVisible();
+  await expect(practice.getByRole("button", { name: /A thief of books/ })).toBeDisabled();
+  await practice.getByRole("button", { name: /Theme is system/ }).click();
+  await practice.getByRole("button", { name: /Theme is light/ }).click();
+  await practice.reload();
+  await expect(practice.locator("html")).toHaveAttribute("data-mb-theme", "dark");
+  await expect(practice.getByLabel("Your name")).toBeVisible();
+  await practice.getByRole("button", { name: /A thief of books/ }).click();
+  await expect(practice.getByText(/You found the truth/)).toBeVisible();
+  await practice.getByRole("button", { name: /Theme is dark/ }).click();
+  await expect(practice.locator("html")).not.toHaveAttribute("data-mb-theme");
+  report.checks.push(
+    "Practice reveals both outcomes. Theme persists across reload and resets to system.",
+  );
   await players.Ada.page.getByLabel("Your name").fill("Ada");
   await players.Ada.page.getByRole("button", { name: "Create table", exact: true }).click();
   await expect(players.Ada.page.locator(".room-code strong")).toBeVisible();

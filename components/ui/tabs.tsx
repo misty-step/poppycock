@@ -16,7 +16,7 @@ function Tabs({ className, orientation = "horizontal", ...props }: TabsPrimitive
 }
 
 const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-full items-center justify-center rounded-lg p-1 text-muted-foreground group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
+  "group/tabs-list inline-flex w-full items-center justify-center rounded-full p-1 text-muted-foreground group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
   {
     variants: {
       variant: {
@@ -50,7 +50,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-sm border border-transparent px-3 py-2 text-base font-bold whitespace-normal text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-sm group-data-vertical/tabs:w-full [&_svg]:size-4",
+        "relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-transparent px-3 py-2 text-base font-semibold whitespace-normal text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:text-muted-foreground data-active:bg-card data-active:text-foreground data-active:border-input group-data-vertical/tabs:w-full [&_svg]:size-4",
         className,
       )}
       {...props}

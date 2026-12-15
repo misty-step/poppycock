@@ -1,6 +1,6 @@
 {
   "name": "poppycock",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,8 +26,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
-    "@fontsource/atkinson-hyperlegible": "5.3.0",
-    "@fontsource/fredoka": "5.3.0",
+    "@misty-step/manaburn": "https://codeload.github.com/misty-step/manaburn/tar.gz/c5283563b16f080d38657c6ca93fcd95cc03c8ea",
     "@parlor/auth": "workspace:*",
     "@parlor/convex": "workspace:*",
     "@parlor/core": "workspace:*",
@@ -36,10 +35,10 @@
     "@sentry/cloudflare": "11.7.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.2.6",
-    "convex": "1.45.0",
+    "convex": "1.48.0",
     "effect": "3.22.1",
     "lucide-react": "^1.41.0",
-    "next": "16.4.1",
+    "next": "16.4.6",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "react-markdown": "^10.1.0",
