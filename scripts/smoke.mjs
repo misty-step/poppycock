@@ -188,6 +188,7 @@ try {
     await expect(page.getByRole("tab", { name: "Join table" })).toBeVisible();
     await expect(page.getByText(/practice|biblioklept/i)).toHaveCount(0);
     await expect(page.getByRole("banner")).not.toContainText("Misty Step");
+    await expect(page.locator('header img[src="/brand/rooster.webp"]')).toBeVisible();
     const footer = page.getByRole("contentinfo");
     for (const [label, href] of [
       [/Misty Step/i, "https://mistystep.io"],

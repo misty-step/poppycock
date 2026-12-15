@@ -64,7 +64,7 @@ type RosterEntry = {
 function StartHeader() {
   return (
     <header className="site-header">
-      <Brand navbar />
+      <Brand />
       <div className="header-tools">
         <RulesDialog />
         <SoundButton />
@@ -528,7 +528,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
   return (
     <AvatarContext.Provider value={avatars}>
       <header className="site-header">
-        <Brand navbar />
+        <Brand />
         <nav aria-label="Table controls" className="header-tools">
           <Button
             ref={inviteTrigger}

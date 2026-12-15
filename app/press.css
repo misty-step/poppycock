@@ -53,7 +53,7 @@ body.mb-feedback {
 .site-header .wordmark:hover .rooster-mark {
   rotate: -6deg;
 }
-.rooster-mark {
+.site-header .rooster-mark {
   width: clamp(40px, 1.4em, 50px);
   height: auto;
   flex: none;
