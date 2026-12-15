@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Component,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { QRCodeDisplay, useHeartbeat, useWakeLock } from "@parlor/react";
@@ -31,8 +23,10 @@ import { avatarForSeat } from "@/lib/avatars";
 import { useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { SoundButton, useDealSounds } from "@/components/table-sound";
 import { ThemeButton } from "@/components/appearance";
 import { Entrance } from "@/components/entrance";
+import { RoundBook } from "@/components/reveal";
 import { GameStage } from "@/components/game-stage";
 import {
   Brand,
@@ -69,9 +63,12 @@ type RosterEntry = {
 function StartHeader() {
   return (
     <header className="site-header">
-      <Brand />
+      <a className="maker" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
+        Misty Step<span className="sr-only"> (opens in a new tab)</span>
+      </a>
       <div className="header-tools">
         <RulesDialog />
+        <SoundButton />
         <ThemeButton />
       </div>
     </header>
@@ -166,6 +163,7 @@ export default function Home() {
           role="status"
           data-waiting-for-app={!mounted || undefined}
         >
+          <Brand />
           {!guest.error && <p>Connecting to Poppycock…</p>}
         </main>
       ) : roomId ? (
@@ -182,7 +180,7 @@ export default function Home() {
         </main>
       )}
       <footer className="site-footer">
-        <span>Good friends. Questionable answers.</span>
+        <Brand />
         <p>
           A{" "}
           <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
@@ -207,19 +205,67 @@ function useClock() {
   }, []);
   return now;
 }
-function subscribeNetwork(change: () => void) {
-  window.addEventListener("online", change);
-  window.addEventListener("offline", change);
-  return () => {
-    window.removeEventListener("online", change);
-    window.removeEventListener("offline", change);
-  };
+// Some WebKit hosts report "offline" even when connectivity returns.
+// A fresh socket or an uncached response can clear a stale offline event.
+// A disconnected room socket always disables actions.
+function useRoomConnection() {
+  const { isWebSocketConnected } = useConvexConnectionState();
+  const [interrupted, setInterrupted] = useState(false);
+  useEffect(() => {
+    function offline() {
+      setInterrupted(true);
+    }
+    function online() {
+      setInterrupted(false);
+    }
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+    };
+  }, []);
+  useEffect(() => {
+    if (isWebSocketConnected) setInterrupted(false);
+  }, [isWebSocketConnected]);
+  useEffect(() => {
+    if (!interrupted || !isWebSocketConnected) return;
+    let delay = 1200;
+    let retry = window.setTimeout(probe, delay);
+    const controller = new AbortController();
+    async function probe() {
+      try {
+        const response = await fetch("/api/health", {
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
+        });
+        if (response.ok && (await response.json()).status === "ok" && !controller.signal.aborted) {
+          setInterrupted(false);
+          return;
+        }
+      } catch {
+        // An actual outage normally closes the socket and cancels this probe.
+      }
+      if (!controller.signal.aborted) {
+        delay = Math.min(15000, delay * 2);
+        retry = window.setTimeout(probe, delay);
+      }
+    }
+    return () => {
+      controller.abort();
+      window.clearTimeout(retry);
+    };
+  }, [interrupted, isWebSocketConnected]);
+  return isWebSocketConnected && !interrupted;
 }
+
 function createRequestId() {
   return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
 
-function Invitation({ code, url, showQr = true }: { code: string; url: string; showQr?: boolean }) {
+function Invitation({ code, url }: { code: string; url: string }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
   const link = useRef<HTMLInputElement>(null);
@@ -243,11 +289,9 @@ function Invitation({ code, url, showQr = true }: { code: string; url: string; s
         <p className="text-sm text-muted-foreground">Room code</p>
         <strong className="table-code">{code}</strong>
       </div>
-      {showQr && (
-        <div className="mx-auto flex w-fit max-w-full rounded-md bg-white p-3">
-          <QRCodeDisplay value={url} size={144} label={`Scan to join table ${code}`} />
-        </div>
-      )}
+      <div className="mx-auto flex w-fit max-w-full rounded-md bg-white p-3">
+        <QRCodeDisplay value={url} size={144} label={`Scan to join table ${code}`} />
+      </div>
       <Button variant="outline" className="w-full" onClick={() => void copy()}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Link copied" : "Copy invite link"}
@@ -291,7 +335,9 @@ function Roster({
             <strong>
               {member.displayName}
               {member.playerId === viewerId && (
-                <span className="ml-1 font-normal text-muted-foreground">(you)</span>
+                <span className="ml-1 font-normal text-muted-foreground whitespace-nowrap">
+                  (you)
+                </span>
               )}
             </strong>
             <small>
@@ -317,6 +363,7 @@ function Roster({
 function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exit: () => void }) {
   const state = useQuery(api.rooms.getRoomState, { roomId, guestToken: token });
   const game = useQuery(api.game.view, { roomId, guestToken: token });
+  useDealSounds(game);
   const avatars = useQuery(api.avatars.forRoom, { roomId, guestToken: token });
   const heartbeatMutation = useMutation(api.rooms.heartbeat);
   const leave = useMutation(api.rooms.leaveRoom);
@@ -327,12 +374,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
     },
   });
   useWakeLock({ enabled: true });
-  const connection = useConvexConnectionState();
-  const browserOnline = useSyncExternalStore(
-    subscribeNetwork,
-    () => navigator.onLine,
-    () => true,
-  );
+  const online = useRoomConnection();
   const now = useClock();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -361,7 +403,6 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
     );
   const host = state.room.hostPlayerId === state.viewerPlayerId;
   const hostName = state.members.find((member) => member.isHost)?.displayName ?? "The host";
-  const online = browserOnline && connection.isWebSocketConnected;
   const active = game && !["finished", "abandoned"].includes(game.phase);
   const joinUrl = `${window.location.origin}/?join=${state.room.code}`;
   const seats = new Map(game?.players.map((player) => [player.playerId, player.seatIndex]));
@@ -497,6 +538,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             <span className="hidden sm:inline">Room</span>
             <strong>{state.room.code}</strong>
           </Button>
+          <SoundButton />
           <ThemeButton />
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -558,6 +600,8 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
         {active ? (
           <GameStage
             game={game}
+            roomId={roomId}
+            members={state.members.map((m) => m.playerId)}
             token={token}
             host={host}
             online={online}
@@ -579,16 +623,27 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                         : `${leaders.length} players tie for first`
                     : game?.phase === "abandoned"
                       ? "Ready for another game?"
-                      : "Your table of tall tales"}
+                      : "The table is open"}
                 </h1>
                 <p className="supporting-copy">
                   {finished
                     ? "Take a bow. Then demand a rematch."
                     : game?.phase === "abandoned"
                       ? "The last game has ended. Your table is still open."
-                      : "Invite your favorite troublemakers. One phone each."}
+                      : "Share the room code or have friends scan the invitation."}
                 </p>
               </div>
+              {finished ? (
+                <span className="bird winner" aria-hidden="true" />
+              ) : (
+                <img
+                  className="lobby-bird"
+                  src="/brand/dealer.webp"
+                  width="156"
+                  height="116"
+                  alt=""
+                />
+              )}
               {finished && leaders.length === 1 && (
                 <div className="winner-portrait hidden sm:block">
                   <Face playerId={leaders[0]!.playerId} seat={leaders[0]!.seatIndex} />
@@ -597,7 +652,17 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             </section>
             {finished ? (
               <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
-                <Scoreboard game={game} final />
+                <div className="min-w-0 space-y-8">
+                  <Scoreboard game={game} final />
+                  <RoundBook
+                    final
+                    key={game.gameId}
+                    roomId={roomId}
+                    token={token}
+                    game={game}
+                    viewerId={state.viewerPlayerId}
+                  />
+                </div>
                 <section className="surface-panel">
                   <h2 className="section-title">Same table, next game</h2>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -618,11 +683,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             ) : (
               <div className="lobby-grid">
                 <aside className="invite-board">
-                  <h2 className="section-title mb-2">Invite your friends</h2>
-                  <p className="mb-5 text-sm text-muted-foreground">
-                    Friends use this code to join your table.
-                  </p>
-                  <Invitation code={state.room.code} url={joinUrl} showQr={false} />
+                  <Invitation code={state.room.code} url={joinUrl} />
                   <Button
                     variant="ghost"
                     className="mt-3 w-full"
@@ -631,12 +692,12 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                       setDialog("invite");
                     }}
                   >
-                    Show QR code
+                    Open invitation
                   </Button>
                 </aside>
                 <section className="surface-panel roster-panel">
                   <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
-                    <h2 className="section-title">Your fellow fibbers</h2>
+                    <h2 className="section-title">At the table</h2>
                     <p className="text-sm text-muted-foreground tabular-nums">
                       {state.members.length} of 12 players
                     </p>
@@ -646,6 +707,14 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                     viewerId={state.viewerPlayerId}
                     onChangeAvatar={openAvatar}
                   />
+                  {present < 3 && (
+                    <div className="empty-seats" aria-hidden="true">
+                      {Array.from({ length: 3 - present }, (_, i) => (
+                        <span key={i}>+</span>
+                      ))}
+                      <span>Waiting for friends</span>
+                    </div>
+                  )}
                   {startAction}
                 </section>
               </div>

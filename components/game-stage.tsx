@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { BadgeCheckIcon, ChevronDownIcon, LockKeyholeIcon } from "lucide-react";
+import { ArrowRight, ChevronDownIcon, LockKeyholeIcon, PenLine, Check } from "lucide-react";
+import { Reading, Reveal, RoundBook } from "./reveal";
+import { Mark, readPick, rememberPick } from "./mark";
+import { sound } from "./table-sound";
 import { Face } from "@/app/avatar";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -25,25 +28,64 @@ type GameStageProps = {
   host: boolean;
   online: boolean;
   viewerId: string;
+  roomId: Id<"rooms">;
+  members: string[];
 };
 type Action = "submit" | "vote" | "advance";
 type ActionError = { action: Action; message: string; field?: boolean };
 
 export function GameStage(props: GameStageProps) {
   const { game, viewerId } = props;
-  return <RoundPhase key={`${game.gameId}:${game.round}:${game.phase}:${viewerId}`} {...props} />;
+  return <Deal key={`${game.gameId}:${game.round}:${viewerId}`} {...props} />;
 }
 
-function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
+function Deal(props: GameStageProps) {
+  const { game, viewerId } = props;
+  const key = `poppycock:mark:${game.gameId}:${game.round}:${viewerId}`;
+  const [pick, setPick] = useState(() => readPick(key));
+  const readingKey = key + ":read";
+  const [read, setRead] = useState(() => readPick(readingKey) === "yes");
+  return (
+    <RoundPhase
+      reading={read}
+      setReading={(value) => {
+        setRead(value);
+        rememberPick(readingKey, value ? "yes" : "");
+      }}
+      key={game.phase}
+      {...props}
+      pick={pick}
+      onPick={(id) => {
+        setPick(id);
+        rememberPick(key, id);
+      }}
+    />
+  );
+}
+
+function RoundPhase({
+  game,
+  token,
+  host,
+  online,
+  viewerId,
+  roomId,
+  members,
+  pick,
+  onPick,
+  reading,
+  setReading,
+}: GameStageProps & {
+  reading: boolean;
+  setReading: (value: boolean) => void;
+  pick: string;
+  onPick: (id: string) => void;
+}) {
   const submit = useMutation(api.game.submit);
   const vote = useMutation(api.game.vote);
   const advance = useMutation(api.game.advance);
   const storageKey = `poppycock:draft:${game.gameId}:${game.round}`;
-  const [text, setText] = useState(
-    () =>
-      game.ownText ??
-      (typeof window === "undefined" ? "" : (sessionStorage.getItem(storageKey) ?? "")),
-  );
+  const [text, setText] = useState(() => game.ownText ?? readPick(storageKey));
   const [selected, setSelected] = useState<string | null>(game.ownVoteId ?? null);
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<ActionError | null>(null);
@@ -59,6 +101,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
   const formId = `${id}-answer-form`;
   const unfinished = game.phase === "writing" || game.phase === "voting";
   const reveal = game.phase === "reveal";
+  const narrating = reveal && reading && game.voteCount > 0;
   const canWrite = game.phase === "writing" && game.participant && !game.submitted;
   const canVote = game.phase === "voting" && game.participant && !game.voted;
   const exactTruth = game.phase === "voting" && game.participant && game.voted && !game.ownVoteId;
@@ -67,7 +110,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
     ? "submit"
     : canVote
       ? "vote"
-      : (reveal && game.participant) || readyToContinue
+      : (reveal && !narrating && game.participant) || readyToContinue
         ? "advance"
         : null;
   const continueLabel = reveal
@@ -88,7 +131,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
       ? game.submitted
         ? "Answer submitted"
         : game.participant
-          ? "Write an answer"
+          ? "Write a bluff"
           : "Writing"
       : game.phase === "voting"
         ? game.ownVoteId
@@ -99,7 +142,9 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
               ? "Find the truth"
               : "Voting"
         : reveal
-          ? "Round results"
+          ? narrating
+            ? "Who sold it?"
+            : "Round results"
           : game.phase === "finished"
             ? "Final scores"
             : "Game ended";
@@ -110,10 +155,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
       : null;
   const selectedIndex = game.options.findIndex((option) => option.id === selected && !option.own);
   const viewerSeat = game.players.find((player) => player.playerId === viewerId)?.seatIndex ?? 0;
-  const playerName = (playerId: string) =>
-    playerId === viewerId
-      ? "you"
-      : (game.players.find((player) => player.playerId === playerId)?.name ?? "a former player");
+
   const hostUnavailable = !host
     ? "The host has changed. Only the current host can do this."
     : !online
@@ -147,8 +189,10 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
 
   // Move from the completed form to its receipt, not on ordinary presence updates.
   useEffect(() => {
-    heading.current?.focus();
-  }, [game.submitted, game.ownVoteId]);
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    if (game.submitted || game.phase !== "writing") rememberPick(storageKey, "");
+  }, [game.submitted, game.ownVoteId, storageKey, game.phase, narrating]);
 
   const rememberHostTrigger = useCallback((node: HTMLButtonElement | null) => {
     // A host change removes the trigger while its confirmation may still be open.
@@ -181,11 +225,29 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
     }
   }
 
+  const mark =
+    game.participant && (canWrite || game.submitted) && !exactTruth ? (
+      <Mark
+        players={game.players.filter(
+          (player) =>
+            player.playerId !== viewerId &&
+            (members.includes(player.playerId) || player.playerId === pick),
+        )}
+        pick={pick}
+        onPick={onPick}
+      />
+    ) : null;
   const question = (
     <section className="question-block min-w-0 space-y-3" aria-label="This round's question">
-      <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
-        {game.prompt.category}
-      </p>
+      <div className="question-top">
+        <span
+          className={`bird ${game.phase === "voting" ? "detective" : "writer"}`}
+          aria-hidden="true"
+        />
+        <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
+          {game.prompt.category}
+        </p>
+      </div>
       <h2 className="question-card [overflow-wrap:anywhere]">{game.prompt.question}</h2>
     </section>
   );
@@ -201,9 +263,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
               ? canVote
                 ? "Your answer — you can't vote for it"
                 : "Your answer"
-              : chosen && canVote
-                ? "Selected — not locked"
-                : null;
+              : null;
           const classes = `option flex min-w-0 items-start gap-3 [overflow-wrap:anywhere] ${
             chosen
               ? "border-primary bg-accent text-accent-foreground"
@@ -211,7 +271,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
           } ${option.own ? "border-input border-dashed" : ""}`;
           const content = (
             <>
-              <span id={`${choiceId}-letter`} className="shrink-0 font-bold">
+              <span id={`${choiceId}-letter`} className="letter shrink-0 font-bold">
                 <span className="sr-only">Answer </span>
                 {String.fromCharCode(65 + index)}
               </span>
@@ -268,7 +328,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
 
   return (
     <section
-      className="space-y-6"
+      className="stage"
       aria-labelledby={headingId}
       data-phase={game.phase}
       data-round={game.round}
@@ -276,35 +336,50 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
       <header className="round-heading space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id={`${id}-round`} className="round-marker tabular-nums">
-            Round <strong className="text-2xl">{game.round}</strong> of {game.totalRounds}
+            Round <strong>{game.round}</strong> of {game.totalRounds}
+            <span className="deals" aria-hidden="true">
+              {Array.from({ length: game.totalRounds }, (_, i) => (
+                <i
+                  key={i}
+                  data-state={i + 1 === game.round ? "now" : i < game.round ? "done" : "next"}
+                />
+              ))}
+            </span>
           </p>
-          {unfinished && host && game.participant && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button ref={rememberHostTrigger} variant="outline" />}>
-                Host controls <ChevronDownIcon aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-64 max-w-[calc(100vw-2rem)]"
-                finalFocus={confirmOpen ? false : hostTrigger}
-              >
-                <DropdownMenuItem
-                  disabled={Boolean(pending) || Boolean(hostUnavailable)}
-                  onClick={() => {
-                    setError(null);
-                    setConfirmOpen(true);
-                  }}
+          <div className="round-tools">
+            {game.round > 1 && (
+              <RoundBook roomId={roomId} token={token} game={game} viewerId={viewerId} />
+            )}
+            {unfinished && host && game.participant && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button ref={rememberHostTrigger} size="sm" variant="ghost" />}
                 >
-                  {game.phase === "writing" ? "End writing" : "Reveal answers"}
-                </DropdownMenuItem>
-                {(hostUnavailable || pending) && (
-                  <p className="supporting-copy px-3 py-2">
-                    {hostUnavailable ?? "Wait for your current action to finish."}
-                  </p>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                  Host controls <ChevronDownIcon aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-64 max-w-[calc(100vw-2rem)]"
+                  finalFocus={confirmOpen ? false : hostTrigger}
+                >
+                  <DropdownMenuItem
+                    disabled={Boolean(pending) || Boolean(hostUnavailable)}
+                    onClick={() => {
+                      setError(null);
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    {game.phase === "writing" ? "End writing" : "Reveal answers"}
+                  </DropdownMenuItem>
+                  {(hostUnavailable || pending) && (
+                    <p className="supporting-copy px-3 py-2">
+                      {hostUnavailable ?? "Wait for your current action to finish."}
+                    </p>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         </div>
         <h1
           ref={heading}
@@ -316,11 +391,14 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
           aria-atomic="true"
         >
           {phaseTitle}
+          {(game.ownVoteId || (game.phase === "writing" && game.submitted)) && unfinished && (
+            <Check className="receipt-check" aria-hidden="true" />
+          )}
         </h1>
       </header>
 
       {unfinished && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+        <div className="turn">
           {question}
           <section
             className="min-w-0 space-y-4"
@@ -331,7 +409,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                 {canWrite ? (
                   <form
                     id={formId}
-                    className="surface-panel space-y-4"
+                    className="writing-pad space-y-4"
                     aria-busy={pending === "submit"}
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -339,7 +417,8 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                     }}
                   >
                     <div className="space-y-2">
-                      <label htmlFor="bluff" className="block font-bold">
+                      <label htmlFor="bluff" className="flex items-center gap-2 font-bold">
+                        <PenLine size={18} aria-hidden="true" />
                         Your answer
                       </label>
                       <Textarea
@@ -347,7 +426,8 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                         id="bluff"
                         name="bluff"
                         value={text}
-                        rows={4}
+                        rows={3}
+                        placeholder="Make it sound true…"
                         required
                         maxLength={180}
                         readOnly={Boolean(pending)}
@@ -355,7 +435,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                         aria-describedby={`${id}-answer-hint ${id}-answer-count${visibleError ? ` ${errorId}` : ""}`}
                         onChange={(event) => {
                           setText(event.target.value);
-                          sessionStorage.setItem(storageKey, event.target.value);
+                          rememberPick(storageKey, event.target.value);
                           if (error?.action === "submit") setError(null);
                         }}
                       />
@@ -367,17 +447,16 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                       </p>
                     </div>
                     <p id={`${id}-answer-hint`} className="supporting-copy">
-                      Make it believable enough to fool the table. Once submitted, your answer is
-                      locked.
+                      Earn one point per friend you fool. Submitting locks your answer.
                     </p>
                   </form>
                 ) : game.submitted ? (
-                  <div className="surface-panel space-y-4">
+                  <div className="writing-pad sealed space-y-4">
                     <div className="flex items-center gap-3">
                       <span className="shrink-0" aria-hidden="true">
                         <Face playerId={viewerId} seat={viewerSeat} small />
                       </span>
-                      <p>Your answer can't be changed. Voting opens when writing ends.</p>
+                      <p>Your bluff is in. Voting opens when writing ends.</p>
                     </div>
                     {game.ownText && (
                       <blockquote className="border-l-2 border-success pl-4 [overflow-wrap:anywhere]">
@@ -420,6 +499,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                       if (typeof value !== "string" || pending) return;
                       if (!game.options.some((option) => option.id === value && !option.own))
                         return;
+                      sound("pick");
                       setSelected(value);
                       if (error?.action === "vote") setError(null);
                     }}
@@ -431,87 +511,43 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                 )}
               </>
             )}
+            {game.phase === "voting" && (
+              <label className="read-choice">
+                <input
+                  type="checkbox"
+                  checked={reading}
+                  onChange={(event) => {
+                    setReading(event.target.checked);
+                    sound("pick");
+                  }}
+                />
+                <span>
+                  <strong>Turn over one vote at a time</strong>
+                  <small>When voting ends, on this screen only.</small>
+                </span>
+              </label>
+            )}
+            {mark}
           </section>
         </div>
       )}
 
-      {reveal && (
+      {narrating && (
+        <section className="first-reading">
+          <p>{game.prompt.question}</p>
+          <Reading
+            options={game.options}
+            table={{ players: game.players, viewerId }}
+            finish={() => {
+              setReading(false);
+              sound("turn");
+            }}
+          />
+        </section>
+      )}
+      {reveal && !narrating && (
         <>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
-            <section className="truth-slip surface-panel min-w-0 space-y-3 border-success bg-success-surface text-success">
-              <p className="reveal-heading flex items-center gap-2">
-                <BadgeCheckIcon className="size-6 shrink-0" aria-hidden="true" />
-                The truth, at last!
-              </p>
-              <h2 className="screen-title [overflow-wrap:anywhere]">{game.truth}</h2>
-              {game.source && (
-                <div className="space-y-2 text-foreground [overflow-wrap:anywhere]">
-                  <p>
-                    Source:{" "}
-                    <a
-                      href={game.source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    >
-                      {game.source.title}
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </p>
-                  {game.source.note && (
-                    <details>
-                      <summary className="min-h-11 cursor-pointer rounded-sm py-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-                        About this source
-                      </summary>
-                      <p className="pt-2">{game.source.note}</p>
-                    </details>
-                  )}
-                </div>
-              )}
-            </section>
-            {question}
-          </div>
-          <section className="space-y-4" aria-labelledby={`${id}-reveal-answers`}>
-            <h2 id={`${id}-reveal-answers`} className="section-title">
-              Answers and votes
-            </h2>
-            <div className="space-y-3">
-              {game.options.map((option, index) => (
-                <article
-                  key={option.id}
-                  className={`option flex min-w-0 items-start gap-3 [overflow-wrap:anywhere] ${option.truth ? "border-success bg-success-surface" : "bg-card text-card-foreground"}`}
-                  data-truth={option.truth || undefined}
-                  data-accepted={game.ownVoteId === option.id || undefined}
-                >
-                  <span className="shrink-0 font-bold" aria-hidden="true">
-                    {String.fromCharCode(65 + index)}
-                  </span>
-                  <div className="min-w-0 space-y-2">
-                    <h3 className="option-text font-bold">{option.text}</h3>
-                    <p>
-                      {option.truth
-                        ? "The truth"
-                        : `Written by ${(option.authors ?? []).map(playerName).join(", ")}`}
-                      {option.truth && Boolean(option.authors?.length)
-                        ? ` · Also answered by ${(option.authors ?? []).map(playerName).join(", ")}`
-                        : ""}
-                    </p>
-                    <p>
-                      {option.voters?.length
-                        ? `${option.truth ? "Found by" : "Fooled"} ${option.voters.map(playerName).join(", ")}`
-                        : "No votes"}
-                    </p>
-                    {game.ownVoteId === option.id && (
-                      <p className="flex items-center gap-2 text-sm font-bold">
-                        <LockKeyholeIcon className="size-4" aria-hidden="true" />
-                        Your locked vote
-                      </p>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+          <Reveal game={game} viewerId={viewerId} pick={pick} />
           <Scoreboard game={game} />
           {!game.participant && (
             <p className="supporting-copy">
@@ -547,7 +583,7 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
           {primaryAction === "advance" && !game.canAdvance && (
             <p className="supporting-copy">This game can no longer advance.</p>
           )}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="dock-line">
             {canVote ? (
               <p id={`${id}-selection`} className="supporting-copy" role="status">
                 {selectedIndex < 0
@@ -581,7 +617,9 @@ function RoundPhase({ game, token, host, online, viewerId }: GameStageProps) {
                 onClick={canWrite ? undefined : () => void perform(primaryAction)}
               >
                 {pending === primaryAction && <BusyIcon />}
+                {primaryAction === "vote" && !pending && <LockKeyholeIcon aria-hidden="true" />}
                 {primaryLabel}
+                {primaryAction !== "vote" && !pending && <ArrowRight aria-hidden="true" />}
               </Button>
             </div>
           </div>

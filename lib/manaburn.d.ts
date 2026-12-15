@@ -12,19 +12,3 @@ declare module "@misty-step/manaburn/theme.mjs" {
   }
   export function createTheme(): Theme;
 }
-
-declare module "@misty-step/manaburn/field.mjs" {
-  import type { Palette } from "@misty-step/manaburn/theme.mjs";
-  export function mountField(
-    box: HTMLElement,
-    canvas: HTMLCanvasElement,
-    theme: Palette,
-  ): {
-    setTheme(value: Palette): void;
-    setForm(form: "organic" | "currents" | "caustics"): void;
-    pointer(x: number, y: number): void;
-    poke(x: number, y: number): void;
-    leave(): void;
-    destroy(): void;
-  };
-}

@@ -204,6 +204,14 @@ try {
   await joinTable("Bea", code);
   await joinTable("Cy", code);
   await expect(players.Ada.page.locator(".player-row")).toHaveCount(3);
+  // WebKit can emit a second offline event when the network comes back.
+  // Without any online event, a fresh response must clear the interruption.
+  const lobbyStart = players.Ada.page.getByRole("button", { name: "Start game", exact: true });
+  await expect(lobbyStart).toBeEnabled();
+  await players.Ada.page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(lobbyStart).toBeDisabled();
+  await expect(lobbyStart).toBeEnabled({ timeout: 15000 });
+  report.checks.push("A stale offline event clears on a live connection without a reload.");
   const initialIds = {};
   for (const name of ["Ada", "Bea", "Cy"]) initialIds[name] = (await room(name)).viewerPlayerId;
   expect(new Set(Object.values(initialIds)).size).toBe(3);
@@ -235,6 +243,15 @@ try {
       await expect(
         players.Bea.page.getByRole("textbox", { name: "Your answer", exact: true }),
       ).toBeVisible();
+      const bea = players.Bea.page;
+      await bea.getByRole("button", { name: "Cy", exact: true }).click();
+      await bea.getByRole("button", { name: "Mute sound" }).click();
+      await bea.reload();
+      await expect(bea.getByRole("button", { name: "Cy", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await bea.getByRole("button", { name: "Turn sound on" }).click();
       await capture("Bea", "writing-phone.png", "writing");
       await expect(
         client.query(api.game.view, { roomId: (await credentials("Ada")).roomId }),
@@ -242,6 +259,17 @@ try {
       report.checks.push(
         "Unauthenticated room game read rejected; writing hides truth, source, and options.",
       );
+    }
+    if (round === 2) {
+      const bea = players.Bea.page;
+      await bea.reload();
+      await bea.getByRole("button", { name: "Round book" }).click();
+      const book = bea.getByRole("dialog", { name: "Round book" });
+      await expect(book.getByRole("button", { name: "Round 1", exact: true })).toBeVisible();
+      await expect(book.getByRole("button", { name: "Round 2", exact: true })).toHaveCount(0);
+      await expect(book.locator(".truth-slip h3")).toHaveText(report.rounds[0].truth);
+      await bea.keyboard.press("Escape");
+      await expect(book).toBeHidden();
     }
     if (round === 4) {
       await joinTable("Dax", code);
@@ -322,7 +350,17 @@ try {
     });
     expect((await view("Ada")).submissionCount).toBe(beforeRetry);
     if (round === 1) await capture("Bea", "voting-phone.png", "voting");
+    if (round === 1)
+      await players.Ada.page.getByRole("checkbox", { name: /Turn over one vote/ }).check();
     await voteFor("Ada", truth.text);
+    if (round === 1) {
+      const ada = players.Ada.page;
+      await ada.reload();
+      await expect(ada.getByRole("checkbox", { name: /Turn over one vote/ })).toBeChecked();
+      await expect(ada.locator("[data-accepted=true] .option-text")).toHaveText(truth.text);
+      expect(await client.query(api.game.recap, await credentials("Ada"))).toEqual([]);
+      expect((await view("Cy")).ownVoteId).toBeUndefined();
+    }
     await voteFor("Bea", round === 2 ? truth.text : bluffs.Ada);
     await voteFor("Cy", bluffs.Bea);
     await phase("Ada", "reveal");
@@ -344,6 +382,25 @@ try {
       scores: reveal.players.map((p) => ({ name: p.name, score: p.score, gained: p.roundPoints })),
     });
     if (round === 1) {
+      const ada = players.Ada.page,
+        bea = players.Bea.page;
+      await expect(bea.getByText("Called it! Cy took the bait.")).toBeVisible();
+      await expect(ada.locator(".truth-slip")).toHaveCount(0);
+      await ada.getByRole("button", { name: "Turn it over" }).click();
+      await expect(ada.locator(".turnover")).toContainText(/fooled|Two points/);
+      await capture("Ada", "first-reading.png", "reveal");
+      await ada.getByRole("button", { name: "Next vote" }).click();
+      await ada.getByRole("button", { name: "Show all results" }).click();
+      await expect(ada.locator(".truth-slip h2")).toHaveText(reveal.truth);
+      await bea.getByRole("button", { name: "Replay votes" }).click();
+      await bea.getByRole("button", { name: "Turn it over" }).click();
+      await expect(bea.locator(".turnover")).toContainText(/fooled|Two points/);
+      await capture("Bea", "replay-phone.png", "reveal");
+      await bea.keyboard.press("Escape");
+      await expect(bea.getByRole("dialog")).toBeHidden();
+      report.checks.push(
+        "Private prediction and mute survive reload. Accepted ballot survives reload. One screen reads votes individually while another shows results and replay.",
+      );
       await capture("Ada", "reveal-desktop.png", "reveal");
       await capture("Bea", "reveal-phone.png", "reveal");
     }
@@ -380,6 +437,17 @@ try {
     { name: "Cy", score: 0 },
   ]);
   expect((await room("Bea")).activeMatch).toBeNull();
+  const finale = players.Bea.page;
+  await finale.getByRole("button", { name: "Next bluff" }).click();
+  await expect(finale.locator(".highlights p")).toHaveText("2 of 11 tied bluffs");
+  await finale.getByRole("button", { name: "Round book" }).click();
+  await expect(finale.locator(".book-tabs button")).toHaveCount(6);
+  await finale.getByRole("button", { name: "Round 2", exact: true }).click();
+  await expect(finale.locator(".round-book .truth-slip h3")).toHaveText(report.rounds[1].truth);
+  await finale.keyboard.press("Escape");
+  report.checks.push(
+    "Round book showed only the prior result after reload, all six results at the finish, and credit for tied bluffs.",
+  );
   await capture("Ada", "final-standings-desktop.png", "finished");
   await capture("Bea", "final-standings-phone.png", "finished");
   report.finalScores = final.players.map((p) => ({ name: p.name, score: p.score }));
@@ -390,6 +458,7 @@ try {
   await phase("Dax", "writing");
   const rematch = await view("Dax");
   expect(rematch.gameId).not.toBe(savedGameId);
+  expect(await client.query(api.game.recap, await credentials("Dax"))).toEqual([]);
   expect(rematch.participant).toBe(true);
   expect(rematch.playerCount).toBe(4);
   expect(rematch.players.every((p) => p.score === 0)).toBe(true);

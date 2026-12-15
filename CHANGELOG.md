@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0](https://github.com/misty-step/poppycock/compare/v1.4.1...v1.5.0) (2026-12-14)
+
+- Meet the house rooster. Deal a game in ink and vermilion, with sounds you can mute from any screen.
+- Privately predict who will buy your bluff. See who fooled you, who fell for it, and whether you called it.
+- Turn the votes over one at a time, catch up in the round book and relive the best bluffs at the end of the game.
+
 ## [1.4.1](https://github.com/misty-step/poppycock/compare/v1.4.0...v1.4.1) (2026-12-14)
 
 - Keep your seat through game updates. If an update interrupts joining, Poppycock retries without clearing your identity.

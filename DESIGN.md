@@ -1,5 +1,5 @@
 ---
-version: "2.0"
+version: "3.0"
 name: Poppycock
 description: A double act in ink and vermilion, set in Misty Step’s Manaburn house style.
 ---
@@ -8,11 +8,11 @@ description: A double act in ink and vermilion, set in Misty Step’s Manaburn h
 
 Poppycock is a table game for three to twelve people with a phone each. Friends try to sell each other improbable stories. Give the game the confidence of a printed broadside and a pair of untrustworthy narrators.
 
-## The double act
+## The house bird
 
-Two quotation marks share a sidelong glance. One has an innocent expression, the other looks like it knows something. Their silhouettes, misaligned brows and red ink should read on a home screen, at the head of the invitation and on the opening page. A halftone impression connects the first screen to Misty Step. Keep the existing cast of forty-eight selectable portrait characters. Players recognize each other by them.
+Make this feel like opening a beautifully printed box of playing cards from Misty Step. A smug vermilion rooster hides a hand of cards. The two squinting quotation marks are the house mark and the bird’s accomplices. Keep the forty-eight familiar player portraits. Give the bird the stage at the entrance, then give the players the spotlight. Use black ink, warm paper, vermilion, sparse gold and a dark slate night edition. Bring the Manaburn halftone, type and palette into the printing. Allow hard shadows, ruled edges, ink stamps and worn illustrated textures. Avoid a wall of panels.
 
-The invitation gets straight to the form. Otherwise, lead with “Your friends are _full of it._” and the minimum needed to get playing. Give people waiting for friends one real question with two alternatives to try. Its answer belongs to that example alone. All live questions and answers come exclusively from the game.
+The box cover pairs a large illustrated title with a playable invitation. Make the promise in one breath. Create and join are immediate. An invitation skips the cover and prefills the code. A practice ballot lets someone try the trick before friends arrive. Its question belongs to that example alone.
 
 ## Material and type
 
@@ -24,9 +24,11 @@ Keep ink pills for intentional actions, a hairline for dividing speakers and a c
 
 ## At the table
 
-The lobby pairs a ticket for the four-character code with the people at the table. Keep the code legible at a distance, and the host action near its availability message. A joining friend lands directly on their prefilled invitation.
+Set out a table ticket with a code readable across a room. Let the cast assemble beside it. Pair the host action with its availability. Show progress through six deals. Keep the question, writing paper or ballot and one definitive action within reach. Let the writer pick a mark from familiar faces. Make clear this is private and optional. Keep an author's hand hidden until the reveal. Selection rests lightly, locking lands with weight. Keep the vote dock clear of safe areas.
 
-Each round is a short printed exchange. Give the speaker’s question visual priority. Keep the player’s answer or vote within reach. The vote dock respects safe areas and leaves the final choice visible. The reveal leads with the true answer and its source, then credits the players. Let the winner take a bow before offering a rematch.
+Lead the reveal with the human outcome. Follow the votes from one portrait to another, name the authors, identify the truth with its citation and show the score change. Let a player opt into one vote at a time before reveal or replay afterward. Keep Show all results available throughout that reading. Nobody else waits. Keep past rounds within reach. Close with the winning cast and the best cons, then offer a rematch.
+
+A short dry contact, a paper flick, a seal landing and a little musical resolution form one acoustic vocabulary. Use the same response for equivalent actions regardless of correctness until reveal. Respect mute immediately and persist it. Keep silent and reduced-motion play complete. Give presses a physical travel distance, release and visible keyboard focus. Acknowledgement follows the server.
 
 ## Interaction
 
@@ -62,7 +64,7 @@ Long instructional dialogs initially focus their title, not a lower disclosure t
 
 Use **table** for the persistent shared room, **game** for six rounds, **round** for a question, **answer** for a choice, and **bluff** for an invented answer. Do not alternate room/table/seat or lie/fib/nonsense just to avoid repeating a word. Room code is a familiar exception: it identifies the invitation code.
 
-Personality belongs in the entrance headline, screen and section titles, the illustrations, and short result or invitation copy: “Your friends are full of it.”, “Your table of tall tales”, “The truth, at last!”. Instructions, field labels, errors, and confirmations stay plain, and every action keeps its literal name. Remove filler such as “your wonderfully ordinary name,” “the convincingest,” “put on your innocent face,” and “go with your gut, or don't.” An error states what failed and a real next step; it does not expose a stack trace or joke about lost progress.
+Personality belongs in the illustrated cover, screen titles, and the moment friends discover who fooled whom. Instructions, field labels, errors, and confirmations stay plain, and every action keeps its literal name. Remove filler such as “your wonderfully ordinary name,” “the convincingest,” “put on your innocent face,” and “go with your gut, or don't.” An error states what failed and a real next step; it does not expose a stack trace or joke about lost progress.
 
 There are no turn timers, reveal delays, or total game caps. Progress counts report submitted answers or locked votes without inventing who remains eligible after departures. Waiting text names the next action, not an estimated time. Nothing implies a seat is reserved after explicitly leaving.
 

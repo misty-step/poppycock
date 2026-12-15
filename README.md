@@ -16,10 +16,10 @@ including the dormant rollout, canonical reconciliation and data-safe rollback.
 
 1. One person starts a table and shares its four-character code or QR invite.
 2. Everyone joins on their own phone. The host starts when at least three players are present.
-3. **Write:** invent a plausible answer at your own pace. Once submitted, it stays locked.
+3. **Write:** invent a plausible answer at your own pace. Once submitted, it stays locked. For bragging rights, privately predict which friend will vote for it. Your pick stays in this tab and carries no points.
 4. **Vote:** the real answer and the table’s anonymous, shuffled bluffs appear with uniform lowercase styling, spacing, and terminal punctuation. Pick the truth; you cannot vote for your own answer.
-5. **Reveal:** see the truth, its source, who wrote each bluff, and who believed it. Any participant can deal the next question when the table is ready.
-6. Play six untimed rounds, compare final standings, then rematch in the same room.
+5. **Reveal:** see the truth, its source, who wrote each bluff, and who believed it. Choose to turn over one vote at a time on your phone, or replay them aloud afterward. Any participant can deal the next question when the table is ready. The round book keeps revealed votes available for the rest of the game.
+6. Play six untimed rounds, compare final standings and the bluffs that fooled the most people, then rematch in the same room.
 
 A correct vote earns **2 points**. Every person fooled earns each author of that bluff **1 point**. Matching answers appear together, not as duplicate choices. An exact normalized match to the truth earns its author **2 points** and makes that author sit out voting. This is literal answer matching, not semantic grading. Ties share the win.
 

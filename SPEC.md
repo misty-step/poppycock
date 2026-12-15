@@ -122,3 +122,13 @@ The preference survives a refresh, and returning to system follows later changes
 The entrance, table, six rounds, results and changelog share Poppycock’s double
 quotation mark and the Manaburn typography and palettes. No appearance change
 affects guest identity, a pending answer, a locked vote or the visibility of truth.
+
+## US-006 Read a friend and relive the round
+
+While writing or waiting to see the result, I can privately predict who will vote for my bluff. I can skip this without slowing anyone down. A reload in the same tab preserves my pick when session storage is available. It never changes scoring. The reveal tells me whether I fooled that person, including when my bluff has coauthors, or explains if my answer was the truth.
+
+I can see my result, the truth, its source, every author and voter, and points without waiting through an animation. Before the reveal I can choose to turn over one vote at a time on this phone, with an immediate way to see everything. I can replay the votes for the table at my own pace. I can look back at completed rounds of this game after a player deals the next one, including after reload. The recap never includes a pending round or another game's answers. Final scores recognize the most successful bluffs. Ties share credit.
+
+## US-007 Play by feel or in silence
+
+A press responds immediately. Sealing an answer or vote and discovering a result feel and sound different. Sound starts only after interaction, can be silenced from any screen and remembers the choice. No cue identifies an answer or communicates anything essential on its own. Reduced motion and silent play keep every action and result.

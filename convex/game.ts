@@ -15,7 +15,7 @@ import {
   shuffled,
   TOTAL_ROUNDS,
 } from "./rules";
-import { gamePhase, gameView } from "./validators";
+import { gamePhase, gameView, source } from "./validators";
 
 type ReadCtx = QueryCtx | MutationCtx;
 type Game = Doc<"games">;
@@ -554,5 +554,63 @@ export const advance = mutation({
       }
     } else fail("WRONG_PHASE");
     return null;
+  },
+});
+
+// Look up the current game through the authenticated room. Never accept a
+// round or game ID from a client as proof that a result is public.
+export const recap = query({
+  args: { roomId: v.id("rooms"), guestToken: v.optional(v.string()) },
+  returns: v.array(
+    v.object({
+      round: v.number(),
+      question: v.string(),
+      truth: v.string(),
+      source,
+      options: v.array(
+        v.object({
+          id: v.string(),
+          text: v.string(),
+          truth: v.boolean(),
+          authors: v.array(v.string()),
+          voters: v.array(v.string()),
+        }),
+      ),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    await roomAccess(ctx, args.roomId, args.guestToken);
+    const game = await ctx.db
+      .query("games")
+      .withIndex("by_room_cycle", (q) => q.eq("roomId", args.roomId))
+      .order("desc")
+      .first();
+    if (!game) return [];
+    const last = game.phase === "reveal" || game.phase === "finished" ? game.round : game.round - 1;
+    return Promise.all(
+      Array.from({ length: last }, async (_, i) => {
+        const deal = { ...game, round: i + 1 };
+        const [card, options, votes] = await Promise.all([
+          currentRound(ctx, deal),
+          optionsFor(ctx, deal),
+          votesFor(ctx, deal),
+        ]);
+        return {
+          round: deal.round,
+          question: card.question,
+          truth: card.answer,
+          source: card.source,
+          options: options.map((option) => ({
+            id: option._id,
+            text: option.normalized,
+            truth: option.truth,
+            authors: option.authorIds,
+            voters: votes
+              .filter((vote) => vote.optionId === option._id)
+              .map((vote) => vote.playerId),
+          })),
+        };
+      }),
+    );
   },
 });
