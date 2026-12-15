@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { ArrowRight, ChevronDownIcon, LockKeyholeIcon, PenLine, Check } from "lucide-react";
-import { Reveal, RoundBook } from "./reveal";
+import { Reading, Reveal, RoundBook } from "./reveal";
 import { Mark, readPick, rememberPick } from "./mark";
 import { sound } from "./table-sound";
 import { Face } from "@/app/avatar";
@@ -29,33 +29,63 @@ type GameStageProps = {
   online: boolean;
   viewerId: string;
   roomId: Id<"rooms">;
-  members:string[];
+  members: string[];
 };
 type Action = "submit" | "vote" | "advance";
 type ActionError = { action: Action; message: string; field?: boolean };
 
 export function GameStage(props: GameStageProps) {
   const { game, viewerId } = props;
-  return <Deal key={`${game.gameId}:${game.round}:${viewerId}`} {...props}/>;
+  return <Deal key={`${game.gameId}:${game.round}:${viewerId}`} {...props} />;
 }
 
-function Deal(props:GameStageProps){
-  const {game,viewerId}=props;
-  const key=`poppycock:mark:${game.gameId}:${game.round}:${viewerId}`;
-  const [pick,setPick]=useState(()=>readPick(key));
-  return <RoundPhase key={game.phase} {...props} pick={pick} onPick={id=>{setPick(id);rememberPick(key,id)}}/>;
+function Deal(props: GameStageProps) {
+  const { game, viewerId } = props;
+  const key = `poppycock:mark:${game.gameId}:${game.round}:${viewerId}`;
+  const [pick, setPick] = useState(() => readPick(key));
+  const readingKey = key + ":read";
+  const [read, setRead] = useState(() => readPick(readingKey) === "yes");
+  return (
+    <RoundPhase
+      reading={read}
+      setReading={(value) => {
+        setRead(value);
+        rememberPick(readingKey, value ? "yes" : "");
+      }}
+      key={game.phase}
+      {...props}
+      pick={pick}
+      onPick={(id) => {
+        setPick(id);
+        rememberPick(key, id);
+      }}
+    />
+  );
 }
 
-function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick, onPick }: GameStageProps & {pick:string; onPick:(id:string)=>void}) {
+function RoundPhase({
+  game,
+  token,
+  host,
+  online,
+  viewerId,
+  roomId,
+  members,
+  pick,
+  onPick,
+  reading,
+  setReading,
+}: GameStageProps & {
+  reading: boolean;
+  setReading: (value: boolean) => void;
+  pick: string;
+  onPick: (id: string) => void;
+}) {
   const submit = useMutation(api.game.submit);
   const vote = useMutation(api.game.vote);
   const advance = useMutation(api.game.advance);
   const storageKey = `poppycock:draft:${game.gameId}:${game.round}`;
-  const [text, setText] = useState(
-    () =>
-      game.ownText ??
-      readPick(storageKey),
-  );
+  const [text, setText] = useState(() => game.ownText ?? readPick(storageKey));
   const [selected, setSelected] = useState<string | null>(game.ownVoteId ?? null);
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<ActionError | null>(null);
@@ -71,6 +101,7 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
   const formId = `${id}-answer-form`;
   const unfinished = game.phase === "writing" || game.phase === "voting";
   const reveal = game.phase === "reveal";
+  const narrating = reveal && reading && game.voteCount > 0;
   const canWrite = game.phase === "writing" && game.participant && !game.submitted;
   const canVote = game.phase === "voting" && game.participant && !game.voted;
   const exactTruth = game.phase === "voting" && game.participant && game.voted && !game.ownVoteId;
@@ -79,7 +110,7 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
     ? "submit"
     : canVote
       ? "vote"
-      : (reveal && game.participant) || readyToContinue
+      : (reveal && !narrating && game.participant) || readyToContinue
         ? "advance"
         : null;
   const continueLabel = reveal
@@ -111,7 +142,9 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
               ? "Find the truth"
               : "Voting"
         : reveal
-          ? "Round results"
+          ? narrating
+            ? "Who sold it?"
+            : "Round results"
           : game.phase === "finished"
             ? "Final scores"
             : "Game ended";
@@ -156,10 +189,10 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
 
   // Move from the completed form to its receipt, not on ordinary presence updates.
   useEffect(() => {
-    heading.current?.focus({preventScroll:true});
-    window.scrollTo(0,0);
-    if (game.submitted || game.phase!=="writing") rememberPick(storageKey,"");
-  }, [game.submitted, game.ownVoteId, storageKey, game.phase]);
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    if (game.submitted || game.phase !== "writing") rememberPick(storageKey, "");
+  }, [game.submitted, game.ownVoteId, storageKey, game.phase, narrating]);
 
   const rememberHostTrigger = useCallback((node: HTMLButtonElement | null) => {
     // A host change removes the trigger while its confirmation may still be open.
@@ -192,16 +225,28 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
     }
   }
 
-  const mark=game.participant && (canWrite || game.submitted) && !exactTruth ? <Mark
-    players={game.players.filter(player=>player.playerId!==viewerId && (members.includes(player.playerId) || player.playerId===pick))}
-    pick={pick} onPick={onPick} />:null;
+  const mark =
+    game.participant && (canWrite || game.submitted) && !exactTruth ? (
+      <Mark
+        players={game.players.filter(
+          (player) =>
+            player.playerId !== viewerId &&
+            (members.includes(player.playerId) || player.playerId === pick),
+        )}
+        pick={pick}
+        onPick={onPick}
+      />
+    ) : null;
   const question = (
     <section className="question-block min-w-0 space-y-3" aria-label="This round's question">
       <div className="question-top">
-      <span className={`bird ${game.phase==="voting"?"detective":"writer"}`} aria-hidden="true" />
-      <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
-        {game.prompt.category}
-      </p>
+        <span
+          className={`bird ${game.phase === "voting" ? "detective" : "writer"}`}
+          aria-hidden="true"
+        />
+        <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
+          {game.prompt.category}
+        </p>
       </div>
       <h2 className="question-card [overflow-wrap:anywhere]">{game.prompt.question}</h2>
     </section>
@@ -218,9 +263,7 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
               ? canVote
                 ? "Your answer — you can't vote for it"
                 : "Your answer"
-              : chosen && canVote
-                ? "Selected — not locked"
-                : null;
+              : null;
           const classes = `option flex min-w-0 items-start gap-3 [overflow-wrap:anywhere] ${
             chosen
               ? "border-primary bg-accent text-accent-foreground"
@@ -294,37 +337,48 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id={`${id}-round`} className="round-marker tabular-nums">
             Round <strong>{game.round}</strong> of {game.totalRounds}
-            <span className="deals" aria-hidden="true">{Array.from({length:game.totalRounds},(_,i)=><i key={i} data-state={i+1===game.round?"now":i<game.round?"done":"next"}/>)}</span>
+            <span className="deals" aria-hidden="true">
+              {Array.from({ length: game.totalRounds }, (_, i) => (
+                <i
+                  key={i}
+                  data-state={i + 1 === game.round ? "now" : i < game.round ? "done" : "next"}
+                />
+              ))}
+            </span>
           </p>
           <div className="round-tools">
-          {game.round>1 && <RoundBook roomId={roomId} token={token} game={game} viewerId={viewerId}/>}
-          {unfinished && host && game.participant && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button ref={rememberHostTrigger} size="sm" variant="ghost" />}>
-                Host controls <ChevronDownIcon aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-64 max-w-[calc(100vw-2rem)]"
-                finalFocus={confirmOpen ? false : hostTrigger}
-              >
-                <DropdownMenuItem
-                  disabled={Boolean(pending) || Boolean(hostUnavailable)}
-                  onClick={() => {
-                    setError(null);
-                    setConfirmOpen(true);
-                  }}
+            {game.round > 1 && (
+              <RoundBook roomId={roomId} token={token} game={game} viewerId={viewerId} />
+            )}
+            {unfinished && host && game.participant && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button ref={rememberHostTrigger} size="sm" variant="ghost" />}
                 >
-                  {game.phase === "writing" ? "End writing" : "Reveal answers"}
-                </DropdownMenuItem>
-                {(hostUnavailable || pending) && (
-                  <p className="supporting-copy px-3 py-2">
-                    {hostUnavailable ?? "Wait for your current action to finish."}
-                  </p>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                  Host controls <ChevronDownIcon aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-64 max-w-[calc(100vw-2rem)]"
+                  finalFocus={confirmOpen ? false : hostTrigger}
+                >
+                  <DropdownMenuItem
+                    disabled={Boolean(pending) || Boolean(hostUnavailable)}
+                    onClick={() => {
+                      setError(null);
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    {game.phase === "writing" ? "End writing" : "Reveal answers"}
+                  </DropdownMenuItem>
+                  {(hostUnavailable || pending) && (
+                    <p className="supporting-copy px-3 py-2">
+                      {hostUnavailable ?? "Wait for your current action to finish."}
+                    </p>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
         <h1
@@ -337,7 +391,9 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
           aria-atomic="true"
         >
           {phaseTitle}
-          {(game.ownVoteId || (game.phase==="writing"&&game.submitted)) && unfinished && <Check className="receipt-check" aria-hidden="true" />}
+          {(game.ownVoteId || (game.phase === "writing" && game.submitted)) && unfinished && (
+            <Check className="receipt-check" aria-hidden="true" />
+          )}
         </h1>
       </header>
 
@@ -361,7 +417,8 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
                     }}
                   >
                     <div className="space-y-2">
-                      <label htmlFor="bluff" className="flex items-center gap-2 font-bold"><PenLine size={18} aria-hidden="true" />
+                      <label htmlFor="bluff" className="flex items-center gap-2 font-bold">
+                        <PenLine size={18} aria-hidden="true" />
                         Your answer
                       </label>
                       <Textarea
@@ -454,12 +511,41 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
                 )}
               </>
             )}
-            {game.phase === "writing" || game.ownVoteId ? mark : null}
+            {game.phase === "voting" && (
+              <label className="read-choice">
+                <input
+                  type="checkbox"
+                  checked={reading}
+                  onChange={(event) => {
+                    setReading(event.target.checked);
+                    sound("pick");
+                  }}
+                />
+                <span>
+                  <strong>Turn over one vote at a time</strong>
+                  <small>When voting ends, on this screen only.</small>
+                </span>
+              </label>
+            )}
+            {mark}
           </section>
         </div>
       )}
 
-      {reveal && (
+      {narrating && (
+        <section className="first-reading">
+          <p>{game.prompt.question}</p>
+          <Reading
+            options={game.options}
+            table={{ players: game.players, viewerId }}
+            finish={() => {
+              setReading(false);
+              sound("turn");
+            }}
+          />
+        </section>
+      )}
+      {reveal && !narrating && (
         <>
           <Reveal game={game} viewerId={viewerId} pick={pick} />
           <Scoreboard game={game} />
@@ -531,9 +617,9 @@ function RoundPhase({ game, token, host, online, viewerId, roomId, members, pick
                 onClick={canWrite ? undefined : () => void perform(primaryAction)}
               >
                 {pending === primaryAction && <BusyIcon />}
-                {primaryAction==="vote"&& !pending && <LockKeyholeIcon aria-hidden="true"/>}
+                {primaryAction === "vote" && !pending && <LockKeyholeIcon aria-hidden="true" />}
                 {primaryLabel}
-                {primaryAction!=="vote"&&!pending && <ArrowRight aria-hidden="true"/>}
+                {primaryAction !== "vote" && !pending && <ArrowRight aria-hidden="true" />}
               </Button>
             </div>
           </div>

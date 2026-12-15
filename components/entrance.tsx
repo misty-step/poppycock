@@ -5,7 +5,7 @@ import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
 import { ArrowRight, Plus, LogIn, RotateCcw, Users, Layers3, Smartphone } from "lucide-react";
 import { sound } from "./table-sound";
-import { PrintField } from "./appearance";
+
 import { BusyIcon, DoubleAct, ErrorNotice } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -204,59 +204,79 @@ export function Entrance({
       {!directJoin && (
         <div className="entrance-intro">
           <div className="cover-art">
-            <PrintField />
-            <img src="/brand/dealer.webp" alt="" width="1000" height="744" fetchPriority="high" draggable={false} />
+            <div className="print-field" aria-hidden="true" />
+            <img
+              src="/brand/dealer.webp"
+              alt=""
+              width="1000"
+              height="744"
+              fetchPriority="high"
+              draggable={false}
+            />
           </div>
-          <h1 id="entrance-title" className="entrance-title">Poppy<em>cock</em></h1>
-          <p>Make up an answer. Spot the truth. <strong>Fool your friends.</strong></p>
+          <h1 id="entrance-title" className="entrance-title">
+            Poppy<em>cock</em>
+          </h1>
+          <p>
+            Make up an answer. Spot the truth. <strong>Fool your friends.</strong>
+          </p>
           <ul className="party-details" aria-label="Game details">
-            <li><Users />3–12 players</li>
-            <li><Layers3 />6 rounds</li>
-            <li><Smartphone />1 phone each</li>
+            <li>
+              <Users />
+              3–12 players
+            </li>
+            <li>
+              <Layers3 />6 rounds
+            </li>
+            <li>
+              <Smartphone />1 phone each
+            </li>
           </ul>
         </div>
       )}
 
       <div className="card-stack">
-      <div className="entrance-panel">
-        <div className="ticket-head">
-          <DoubleAct />
-          {directJoin ? (
-            <h1 id="entrance-title" className="section-title">You’re invited.</h1>
-          ) : (
-            <h2 className="section-title">Take a seat</h2>
-          )}
+        <div className="entrance-panel">
+          <div className="ticket-head">
+            <DoubleAct />
+            {directJoin ? (
+              <h1 id="entrance-title" className="section-title">
+                You’re invited.
+              </h1>
+            ) : (
+              <h2 className="section-title">Take a seat</h2>
+            )}
+          </div>
+          <Tabs
+            value={mode}
+            onValueChange={(value) => {
+              if (pending.current || value === mode || (value !== "create" && value !== "join"))
+                return;
+              sound("turn");
+              setMode(value);
+              setError("");
+              setNameError("");
+              setCodeError("");
+              nameInput.current?.setCustomValidity("");
+              codeInput.current?.setCustomValidity("");
+            }}
+          >
+            <TabsList aria-label="Choose how to play" className="w-full">
+              <TabsTrigger value="create" disabled={busy}>
+                <Plus aria-hidden="true" /> Create table
+              </TabsTrigger>
+              <TabsTrigger value="join" disabled={busy}>
+                <LogIn aria-hidden="true" /> Join table
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="create" className="mt-4">
+              {mode === "create" && form}
+            </TabsContent>
+            <TabsContent value="join" className="mt-4">
+              {mode === "join" && form}
+            </TabsContent>
+          </Tabs>
         </div>
-        <Tabs
-          value={mode}
-          onValueChange={(value) => {
-            if (pending.current || value === mode || (value !== "create" && value !== "join"))
-              return;
-            sound("turn");
-            setMode(value);
-            setError("");
-            setNameError("");
-            setCodeError("");
-            nameInput.current?.setCustomValidity("");
-            codeInput.current?.setCustomValidity("");
-          }}
-        >
-          <TabsList aria-label="Choose how to play" className="w-full">
-            <TabsTrigger value="create" disabled={busy}>
-              <Plus aria-hidden="true"/> Create table
-            </TabsTrigger>
-            <TabsTrigger value="join" disabled={busy}>
-              <LogIn aria-hidden="true"/> Join table
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="create" className="mt-4">
-            {mode === "create" && form}
-          </TabsContent>
-          <TabsContent value="join" className="mt-4">
-            {mode === "join" && form}
-          </TabsContent>
-        </Tabs>
-      </div>
       </div>
 
       {!directJoin && <SampleQuestion />}
@@ -280,7 +300,10 @@ function SampleQuestion() {
             type="button"
             key={answer}
             disabled={!!choice}
-            onClick={() => { setChoice(answer); sound("reveal"); }}
+            onClick={() => {
+              setChoice(answer);
+              sound("reveal");
+            }}
             data-answer={choice ? (i === 1 ? "true" : "bluff") : undefined}
           >
             <span>{choice ? (i === 1 ? "Truth" : "Bluff") : i === 1 ? "B" : "A"}</span>
@@ -290,17 +313,22 @@ function SampleQuestion() {
       </div>
       <div className="sample-result" role="status">
         {choice && (
-          <><p>
-            {choice === "A thief of books" ? "You found the truth!" : "You bought the bluff!"} A
-            biblioklept{" "}
-            <a
-              href="https://www.dictionary.com/browse/biblioklept"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              steals books
-            </a>
-            . In a game, a correct vote earns two points. Fool a friend for one.</p><Button size="sm" variant="outline" onClick={()=>setChoice(null)}><RotateCcw aria-hidden="true" /> Reset</Button>
+          <>
+            <p>
+              {choice === "A thief of books" ? "You found the truth!" : "You bought the bluff!"} A
+              biblioklept{" "}
+              <a
+                href="https://www.dictionary.com/browse/biblioklept"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                steals books
+              </a>
+              . In a game, a correct vote earns two points. Fool a friend for one.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setChoice(null)}>
+              <RotateCcw aria-hidden="true" /> Reset
+            </Button>
           </>
         )}
       </div>

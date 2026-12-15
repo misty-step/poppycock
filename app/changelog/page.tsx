@@ -20,7 +20,7 @@ export default function Changelog() {
         <div className="header-tools">
           <a href="/">Back to the game</a>
           <SoundButton />
-<ThemeButton />
+          <ThemeButton />
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-10 py-8 sm:py-12">

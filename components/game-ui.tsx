@@ -184,7 +184,8 @@ export function RulesDialog({
               <h3>Write an answer</h3>
               <p>
                 Everyone gets the same question. Invent a believable answer and submit it. You can't
-                change it afterward. For bragging rights, privately pick a friend you think will fall for it.
+                change it afterward. For bragging rights, privately pick a friend you think will
+                fall for it.
               </p>
             </div>
           </li>

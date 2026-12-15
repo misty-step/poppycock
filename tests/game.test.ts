@@ -555,34 +555,36 @@ describe("authoritative Poppycock rounds", () => {
 describe("round recap", () => {
   it("isolates unrevealed ballots, nonmembers and the next game", async () => {
     const { host, t, clients, room, playerIds, gameId } = await fixture();
-    const args = {roomId: room.roomId};
+    const args = { roomId: room.roomId };
     const read = () => clients[1]!.query(api.game.recap, args);
     expect(await read()).toEqual([]);
-    const outsider = t.withIdentity({subject:"other", issuer:"poppycock-test"});
+    const outsider = t.withIdentity({ subject: "other", issuer: "poppycock-test" });
     await expect(outsider.query(api.game.recap, args)).rejects.toThrow();
     for (const client of clients.slice(0, 2))
-      await client.mutation(api.game.submit, {gameId, round:1, text:"the gold thread"});
-    await host.mutation(api.game.advance, {gameId, round:1, phase:"writing"});
+      await client.mutation(api.game.submit, { gameId, round: 1, text: "the gold thread" });
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "writing" });
     const id = await optionId(t, gameId, (o) => !o.truth);
-    await clients[2]!.mutation(api.game.vote, {gameId, round:1, optionId:id});
+    await clients[2]!.mutation(api.game.vote, { gameId, round: 1, optionId: id });
     expect(await read()).toEqual([]);
-    await host.mutation(api.game.advance, {gameId, round:1, phase:"voting"});
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "voting" });
     const publicOnly = await read();
     expect(publicOnly).toHaveLength(1);
-    expect(publicOnly[0]!.options.find(o=>o.id===id)).toMatchObject({
-      authors: expect.arrayContaining(playerIds.slice(0,2)), voters:[playerIds[2]], truth:false
+    expect(publicOnly[0]!.options.find((o) => o.id === id)).toMatchObject({
+      authors: expect.arrayContaining(playerIds.slice(0, 2)),
+      voters: [playerIds[2]],
+      truth: false,
     });
-    await host.mutation(api.game.advance, {gameId, round:1, phase:"reveal"});
-    await host.mutation(api.game.submit,{gameId, round:2, text:"private answer"});
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "reveal" });
+    await host.mutation(api.game.submit, { gameId, round: 2, text: "private answer" });
     expect(await read()).toEqual(publicOnly);
-    for (let round=2; round<=TOTAL_ROUNDS; round++) {
-      await host.mutation(api.game.advance,{gameId, round, phase:"writing"});
-      if(round===2) expect(await read()).toEqual(publicOnly);
-      await host.mutation(api.game.advance,{gameId, round, phase:"voting"});
-      await host.mutation(api.game.advance,{gameId, round, phase:"reveal"});
+    for (let round = 2; round <= TOTAL_ROUNDS; round++) {
+      await host.mutation(api.game.advance, { gameId, round, phase: "writing" });
+      if (round === 2) expect(await read()).toEqual(publicOnly);
+      await host.mutation(api.game.advance, { gameId, round, phase: "voting" });
+      await host.mutation(api.game.advance, { gameId, round, phase: "reveal" });
     }
     expect(await read()).toHaveLength(TOTAL_ROUNDS);
-    await host.mutation(api.game.start, {...args, requestId:"new-deal"});
+    await host.mutation(api.game.start, { ...args, requestId: "new-deal" });
     expect(await read()).toEqual([]);
   });
 });

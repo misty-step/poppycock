@@ -71,11 +71,13 @@ type RosterEntry = {
 function StartHeader() {
   return (
     <header className="site-header">
-      <a className="maker" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">Misty Step<span className="sr-only"> (opens in a new tab)</span></a>
+      <a className="maker" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
+        Misty Step<span className="sr-only"> (opens in a new tab)</span>
+      </a>
       <div className="header-tools">
         <RulesDialog />
         <SoundButton />
-<ThemeButton />
+        <ThemeButton />
       </div>
     </header>
   );
@@ -503,7 +505,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             <strong>{state.room.code}</strong>
           </Button>
           <SoundButton />
-<ThemeButton />
+          <ThemeButton />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -565,7 +567,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
           <GameStage
             game={game}
             roomId={roomId}
-            members={state.members.map(m=>m.playerId)}
+            members={state.members.map((m) => m.playerId)}
             token={token}
             host={host}
             online={online}
@@ -597,7 +599,17 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                       : "Share the room code or have friends scan the invitation."}
                 </p>
               </div>
-              {finished ? <span className="bird winner" aria-hidden="true"/> : <img className="lobby-bird" src="/brand/dealer.webp" width="156" height="116" alt=""/>}
+              {finished ? (
+                <span className="bird winner" aria-hidden="true" />
+              ) : (
+                <img
+                  className="lobby-bird"
+                  src="/brand/dealer.webp"
+                  width="156"
+                  height="116"
+                  alt=""
+                />
+              )}
               {finished && leaders.length === 1 && (
                 <div className="winner-portrait hidden sm:block">
                   <Face playerId={leaders[0]!.playerId} seat={leaders[0]!.seatIndex} />
@@ -607,8 +619,15 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             {finished ? (
               <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="min-w-0 space-y-8">
-                <Scoreboard game={game} final />
-                <RoundBook final key={game.gameId} roomId={roomId} token={token} game={game} viewerId={state.viewerPlayerId}/>
+                  <Scoreboard game={game} final />
+                  <RoundBook
+                    final
+                    key={game.gameId}
+                    roomId={roomId}
+                    token={token}
+                    game={game}
+                    viewerId={state.viewerPlayerId}
+                  />
                 </div>
                 <section className="surface-panel">
                   <h2 className="section-title">Same table, next game</h2>
@@ -630,8 +649,6 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             ) : (
               <div className="lobby-grid">
                 <aside className="invite-board">
-
-
                   <Invitation code={state.room.code} url={joinUrl} />
                   <Button
                     variant="ghost"
@@ -656,7 +673,14 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                     viewerId={state.viewerPlayerId}
                     onChangeAvatar={openAvatar}
                   />
-                  {present < 3 && <div className="empty-seats" aria-hidden="true">{Array.from({length:3-present},(_,i)=><span key={i}>+</span>)}<span>Waiting for friends</span></div>}
+                  {present < 3 && (
+                    <div className="empty-seats" aria-hidden="true">
+                      {Array.from({ length: 3 - present }, (_, i) => (
+                        <span key={i}>+</span>
+                      ))}
+                      <span>Waiting for friends</span>
+                    </div>
+                  )}
                   {startAction}
                 </section>
               </div>
