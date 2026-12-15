@@ -15,7 +15,7 @@ export default function Changelog() {
     <div className="app-shell">
       <header className="site-header">
         <a href="/">
-          <Brand />
+          <Brand navbar />
         </a>
         <div className="header-tools">
           <a href="/">Back to the game</a>

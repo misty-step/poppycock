@@ -50,10 +50,13 @@ body.mb-feedback {
 .site-header .wordmark {
   flex-wrap: nowrap;
 }
-.site-header .wordmark:hover .double-act {
+.site-header .wordmark:hover .rooster-mark {
   rotate: -6deg;
 }
-.wordmark .double-act {
+.rooster-mark {
+  width: clamp(40px, 1.4em, 50px);
+  height: auto;
+  flex: none;
   transition: rotate 220ms var(--spring);
 }
 @media (max-width: 520px) {
@@ -80,9 +83,6 @@ body.mb-feedback {
 @media (max-width: 415px) {
   .site-header:has(nav) .wordmark {
     font-size: 0;
-  }
-  .site-header:has(nav) .double-act {
-    width: 42px;
   }
   .header-tools [data-slot="dialog-trigger"] svg {
     display: none;
@@ -1599,9 +1599,6 @@ label.option:not([data-own]):active {
 @media (max-width: 360px) {
   .site-header .wordmark {
     font-size: 0;
-  }
-  .site-header .wordmark .double-act {
-    width: 40px;
   }
 }
 

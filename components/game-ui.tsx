@@ -63,10 +63,21 @@ export function DoubleAct() {
   );
 }
 
-export function Brand() {
+export function Brand({ navbar = false }: { navbar?: boolean }) {
   return (
     <span className="wordmark" aria-label="Poppycock">
-      <DoubleAct />
+      {navbar ? (
+        <img
+          className="rooster-mark"
+          src="/brand/rooster.webp"
+          width="192"
+          height="192"
+          alt=""
+          draggable={false}
+        />
+      ) : (
+        <DoubleAct />
+      )}
       Poppycock
     </span>
   );
