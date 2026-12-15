@@ -26,7 +26,7 @@ Keep ink pills for intentional actions, a hairline for dividing speakers and a c
 
 Set out a table ticket with a code readable across a room. Let the cast assemble beside it. Pair the host action with its availability. Show progress through six deals. Keep the question, writing paper or ballot and one definitive action within reach. Let the writer pick a mark from familiar faces. Make clear this is private and optional. Keep an author's hand hidden until the reveal. Selection rests lightly, locking lands with weight. Keep the vote dock clear of safe areas.
 
-Lead the reveal with the human outcome. Follow the votes from one portrait to another, name the authors, identify the truth with its citation and show the score change. Let a player retell it one vote at a time without holding the result hostage. Keep past rounds within reach. Close with the winning cast and the best cons, then offer a rematch.
+Lead the reveal with the human outcome. Follow the votes from one portrait to another, name the authors, identify the truth with its citation and show the score change. Let a player opt into one vote at a time before reveal or replay afterward. Keep Show all results available throughout that reading. Nobody else waits. Keep past rounds within reach. Close with the winning cast and the best cons, then offer a rematch.
 
 A short dry contact, a paper flick, a seal landing and a little musical resolution form one acoustic vocabulary. Use the same response for equivalent actions regardless of correctness until reveal. Respect mute immediately and persist it. Keep silent and reduced-motion play complete. Give presses a physical travel distance, release and visible keyboard focus. Acknowledgement follows the server.
 

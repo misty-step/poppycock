@@ -6,7 +6,7 @@ The payoff is hearing “You believed *that*?” across the table. Three to twel
 
 Write for someone in particular. You can privately pick a friend you think will bite before the vote closes. The prediction lives on this device for the round, is optional and carries no points. Give waiting players a reason to stay with the table. Keep writing and voting simultaneous and move on when everyone eligible finishes. A host can still choose to skip unfinished turns.
 
-A ballot is anonymous. Make a choice, reconsider it and seal it. Reveal who sold you a bluff, who bought yours, how your prediction went and what you earned. Credit every coauthor. Show the truth and its source. Let people play back the votes, revisit a missed reveal during the same game and find the best bluffs at the end. Count a point per person fooled, two for finding or writing the truth. Keep ties.
+A ballot is anonymous. Make a choice, reconsider it and seal it. Reveal who sold you a bluff, who bought yours, how your prediction went and what you earned. Credit every coauthor. Show the truth and its source. Offer to turn the votes over one at a time on this phone before seeing the full result. Let people play back the votes, revisit a missed reveal during the same game and find the best bluffs at the end. Count a point per person fooled, two for finding or writing the truth. Keep ties.
 
 ## Trust
 
