@@ -158,12 +158,16 @@ export function TableSound() {
   return null;
 }
 
-export function SoundButton() {
-  const silent = useSyncExternalStore(
+export function useMuted() {
+  return useSyncExternalStore(
     subscribe,
     () => muted,
     () => false,
   );
+}
+
+export function SoundButton() {
+  const silent = useMuted();
   const Icon = silent ? VolumeX : Volume2;
   const label = silent ? "Turn sound on" : "Mute sound";
   return (

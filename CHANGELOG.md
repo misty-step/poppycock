@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.3](https://github.com/misty-step/poppycock/compare/v1.5.2...v1.5.3) (2026-12-16)
+
+- Watch a 32-second bluff unfold from the home screen. Your seat details stay put while you watch.
+
 ## [1.5.2](https://github.com/misty-step/poppycock/compare/v1.5.1...v1.5.2) (2026-12-14)
 
 - Look for the rooster in your browser tabs, on your home screen and at the table.

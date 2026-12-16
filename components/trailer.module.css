@@ -1,0 +1,101 @@
+.ticket {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  width: clamp(68px, 19cqi, 94px);
+  aspect-ratio: 1;
+  border: 1.5px solid;
+  border-radius: 50%;
+  color: #241d13;
+  background: #ffc455;
+  box-shadow:
+    0 3px 0 var(--edge),
+    inset 0 0 0 4px #ffc455,
+    inset 0 0 0 5px #241d1399;
+  font: 600 clamp(12px, 3cqi, 15px)/1.04 var(--mb-sans);
+  transform: rotate(10deg);
+  transition:
+    transform 200ms var(--spring),
+    box-shadow 160ms;
+  cursor: pointer;
+}
+.ticket span {
+  max-width: 5ch;
+}
+.ticket:hover,
+.ticket:focus-visible {
+  transform: rotate(-5deg) translateY(-3px);
+}
+.ticket:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 5px;
+}
+.ticket:active {
+  transform: translateY(3px) rotate(3deg);
+  box-shadow: none;
+}
+.cinema {
+  margin: auto;
+  border-radius: 15px;
+  background: #120f0e;
+  color: #fff3d9;
+  max-width: 96vw;
+  overflow: hidden;
+  box-shadow: 0 15px 55px #0008;
+}
+.cinema::backdrop {
+  background: #100e0aeb;
+}
+.cinema video {
+  width: min(96vw, 1280px, (94dvh - 52px) * 16 / 9);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: calc(94dvh - 52px);
+}
+.cinema video[data-cut="Vertical"] {
+  width: min(96vw, 720px, (94dvh - 52px) * 9 / 16);
+  aspect-ratio: 9 / 16;
+}
+@media (max-height: 730px) and (max-width: 500px) {
+  .ticket {
+    top: -7px;
+  }
+}
+.cinema p[role] {
+  padding: 1rem;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 16px;
+  font: 500 12px var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.strip button {
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.strip button:hover {
+  color: #ffc455;
+}
+.strip button:focus-visible {
+  outline: 2px solid #ffc455;
+  outline-offset: -5px;
+}
+:global(body):has(.cinema[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    transition: none;
+  }
+}
