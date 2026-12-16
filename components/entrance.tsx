@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
 import { ArrowRight, Plus, LogIn, Users, Layers3, Smartphone } from "lucide-react";
+import { Trailer } from "./trailer";
 import { sound } from "./table-sound";
 
 import { BusyIcon, ErrorNotice } from "@/components/game-ui";
@@ -213,6 +214,7 @@ export function Entrance({
               fetchPriority="high"
               draggable={false}
             />
+            <Trailer />
           </div>
           <h1 id="entrance-title" className="entrance-title">
             Poppy<em>cock</em>

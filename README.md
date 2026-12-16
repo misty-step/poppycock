@@ -117,3 +117,12 @@ separate from dated delivery records, including the untimed six-round run,
 twelve-guest audit, and older local/LAN/hosted exercises. Those records retain
 their source revisions, receipts, screenshots, and limitations; Chromium
 mobile/touch emulation is not physical-phone testing or current hosted proof.
+
+### Homepage trailer
+
+The cover loads one 32-second cut after a visitor presses **Watch trailer**. The public
+Cloudflare R2 bucket `poppycock-trailers` serves
+`https://poppycock-media.mistystep.io/launch/v2/{Widescreen,Vertical}.{webm,mp4}`.
+Use VP9/Opus and H.264/AAC with fast start. Publish replacements under a fresh version
+path because these files are cached for a year. Keep masters and working files private.
+Check both orientations, mute, seeking, close and the return to a partially filled form.
