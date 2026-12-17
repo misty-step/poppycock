@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.4](https://github.com/misty-step/poppycock/compare/v1.5.3...v1.5.4) (2026-12-16)
+
+- The table gets the whole first screen. Scroll down to see the rooster’s after-hours game.
+
 ## [1.5.3](https://github.com/misty-step/poppycock/compare/v1.5.2...v1.5.3) (2026-12-16)
 
 - Watch a 32-second bluff unfold from the home screen. Your seat details stay put while you watch.
