@@ -117,7 +117,7 @@ Evidence: `tests/health.test.ts`, `tests/telemetry.test.ts`, `scripts/verify-wor
 
 The homepage shows what the game is and lets a player create or join immediately,
 without a practice ballot. An invitation opens the prefilled join form. The header
-belongs to Poppycock. The illustrated footer includes player count, round count,
+belongs to Poppycock. At the top of the homepage no footer is visible, including during guest connection. Scrolling reveals the illustrated footer. It includes player count, round count,
 phone requirements and links to Misty Step, Parlor and the changelog.
 The game follows the device appearance until the player chooses light or dark.
 The preference survives a refresh, and returning to system follows later changes.

@@ -182,7 +182,7 @@ export default function Home() {
             <Entrance token={guest.credential} initialCode={joinCode} enter={enter} />
           </main>
         )}
-        {!atDoor && (
+        {roomId && (
           <footer className="site-footer">
             <Brand />
             <p>

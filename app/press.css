@@ -180,7 +180,9 @@ label.option,
   background: #15100dc2;
 }
 .app-shell.cover {
-  min-height: 0;
+  min-height: 100vh;
+  /* WebKit can round a viewport unit down by a fraction of a CSS pixel. */
+  min-height: calc(100dvh + 1px);
   max-width: 1192px;
 }
 /* Swap paper and ink together, including during live OS theme changes. */
@@ -188,6 +190,7 @@ label.option,
   transition-property: transform, scale, box-shadow;
 }
 .cover > main {
+  margin-block: auto;
   padding-bottom: clamp(32px, 5vw, 80px);
 }
 .entrance-layout {

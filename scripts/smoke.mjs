@@ -155,6 +155,7 @@ try {
     if (name === "Ada") {
       const reconnect = page.getByRole("button", { name: "Reconnect", exact: true });
       await expect(reconnect).toBeVisible();
+      await expect(page.getByRole("contentinfo")).toHaveCount(0);
       expect((await context.cookies()).some((cookie) => cookie.name.includes("continuity"))).toBe(
         false,
       );
@@ -190,6 +191,11 @@ try {
     await expect(page.getByRole("banner")).not.toContainText("Misty Step");
     await expect(page.locator('header img[src="/brand/rooster.webp"]')).toBeVisible();
     const footer = page.getByRole("contentinfo");
+    const footerTop = await footer.evaluate((el) => el.getBoundingClientRect().top);
+    expect(footerTop).toBeGreaterThanOrEqual(page.viewportSize().height);
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
     for (const [label, href] of [
       [/Misty Step/i, "https://mistystep.io"],
       [/Parlor/i, "https://parlor.mistystep.io"],
