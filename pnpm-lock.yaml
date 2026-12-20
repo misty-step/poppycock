@@ -23,7 +23,7 @@ importers:
         version: 1.7.31(@better-auth/core@1.7.31(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.31(@opentelemetry/api@1.9.1)(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(vitest@5.0.0(@edge-runtime/vm@5.0.0)(@opentelemetry/api@1.9.1)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.2.2(@types/node@26.0.0)(esbuild@0.27.0)(jiti@2.7.0)(terser@5.36.0)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@misty-step/manaburn':
         specifier: github:misty-step/manaburn#master
-        version: https://codeload.github.com/misty-step/manaburn/tar.gz/c25a09034ac15451da310d1e21c76b5b78e6dac4
+        version: https://codeload.github.com/misty-step/manaburn/tar.gz/76431a85db719097798cd87fde7bdb4d5bf3e58d
       '@parlor/auth':
         specifier: link:.parlor/packages/auth
         version: link:.parlor/packages/auth
@@ -71,7 +71,7 @@ importers:
         version: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       parlor:
         specifier: github:misty-step/parlor#master
-        version: https://codeload.github.com/misty-step/parlor/tar.gz/bb55df32b6dafb9b005fafe2e97f714197570877
+        version: https://codeload.github.com/misty-step/parlor/tar.gz/51bbe4201e70d61d9e1a85bdb8d79275629db556
       qrcode.react:
         specifier: 4.2.0
         version: 4.2.0(react@19.2.9)
@@ -1310,9 +1310,9 @@ packages:
   '@levischuck/tiny-cbor@0.2.13':
     resolution: {integrity: sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==}
 
-  '@misty-step/manaburn@https://codeload.github.com/misty-step/manaburn/tar.gz/c25a09034ac15451da310d1e21c76b5b78e6dac4':
-    resolution: {gitHosted: true, integrity: sha512-iZqLrY0MxdjdLQ2/dLrcMQYb6OuRcvuLQ9DX728foMPynPPC1rh3H0vmhCOF2A/kFh46oOceCZSrWewcUCcZfg==, tarball: https://codeload.github.com/misty-step/manaburn/tar.gz/c25a09034ac15451da310d1e21c76b5b78e6dac4}
-    version: 0.6.1
+  '@misty-step/manaburn@https://codeload.github.com/misty-step/manaburn/tar.gz/76431a85db719097798cd87fde7bdb4d5bf3e58d':
+    resolution: {gitHosted: true, integrity: sha512-bQD4IGi+o4tFqpH2TyG5YG4I8vLYVn/LLLwZ5U3mZIx/NJwC/poVVjNQV4sEFAbBmIhqd4Zoyv5/rBYMKhkDKQ==, tarball: https://codeload.github.com/misty-step/manaburn/tar.gz/76431a85db719097798cd87fde7bdb4d5bf3e58d}
+    version: 0.7.0
 
   '@modelcontextprotocol/sdk@1.30.0':
     resolution: {integrity: sha512-xKd8OIzlqNzcqcNumGAa6g+PW2kjD5vrpcKOnfldAUPP3j7lnqMPwlTXQm8gF+UwH72z0lqaRbjr9hqGz0eITA==}
@@ -3752,9 +3752,9 @@ packages:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
     engines: {node: '>=6'}
 
-  parlor@https://codeload.github.com/misty-step/parlor/tar.gz/bb55df32b6dafb9b005fafe2e97f714197570877:
-    resolution: {gitHosted: true, integrity: sha512-4ibe3UGf/lTqg0HMAZ/t3kjqt2+zXbrVzddpS5LFLX+yaQXOKHpOw/ZvzPGGgrpxjXJ8MjUoByPvxtgIisG6ew==, tarball: https://codeload.github.com/misty-step/parlor/tar.gz/bb55df32b6dafb9b005fafe2e97f714197570877}
-    version: 1.4.0
+  parlor@https://codeload.github.com/misty-step/parlor/tar.gz/51bbe4201e70d61d9e1a85bdb8d79275629db556:
+    resolution: {gitHosted: true, integrity: sha512-IdeZrGxA9biphDBcWKFfSAiPwPLwWMmpirtk7ySolO8dgATlvgKAkUtGHLYXnj35+m8DkNHhpg4lcEsz37n9GA==, tarball: https://codeload.github.com/misty-step/parlor/tar.gz/51bbe4201e70d61d9e1a85bdb8d79275629db556}
+    version: 1.5.0
     engines: {node: '>=22.12.0', pnpm: '>=11.0.0'}
 
   parse-entities@4.0.2:
@@ -5816,7 +5816,7 @@ snapshots:
 
   '@levischuck/tiny-cbor@0.2.13': {}
 
-  '@misty-step/manaburn@https://codeload.github.com/misty-step/manaburn/tar.gz/c25a09034ac15451da310d1e21c76b5b78e6dac4': {}
+  '@misty-step/manaburn@https://codeload.github.com/misty-step/manaburn/tar.gz/76431a85db719097798cd87fde7bdb4d5bf3e58d': {}
 
   '@modelcontextprotocol/sdk@1.30.0(supports-color@10.2.2)(zod@3.25.76)':
     dependencies:
@@ -8155,7 +8155,7 @@ snapshots:
     dependencies:
       callsites: 3.1.0
 
-  parlor@https://codeload.github.com/misty-step/parlor/tar.gz/bb55df32b6dafb9b005fafe2e97f714197570877: {}
+  parlor@https://codeload.github.com/misty-step/parlor/tar.gz/51bbe4201e70d61d9e1a85bdb8d79275629db556: {}
 
   parse-entities@4.0.2:
     dependencies:
