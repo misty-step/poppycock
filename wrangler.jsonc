@@ -14,6 +14,15 @@
     "bindings": [{ "name": "POPPYCOCK_BACKEND", "class_name": "PoppycockBackend" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PoppycockBackend"] }],
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "poppycock-auth",
+      "database_id": "ee4bae5d-bd51-4a4d-83e1-377081d272b8",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "send_email": [{ "name": "AUTH_MAIL", "remote": true }],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -28,6 +37,8 @@
     "NEXT_PUBLIC_CONVEX_URL": "/backend",
     "NEXT_PUBLIC_CONVEX_SITE_URL": "/backend/http",
     "PARLOR_GUEST_TOKEN_AUDIENCE": "poppycock",
-    "SENTRY_ENVIRONMENT": "production"
+    "SENTRY_ENVIRONMENT": "production",
+    "AUTH_FROM": "poppycock@forms.mistystep.io",
+    "BETTER_AUTH_URL": "https://poppycock.mistystep.io"
   }
 }

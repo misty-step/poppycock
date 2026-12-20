@@ -76,11 +76,37 @@ const routes = new Set([
   "passkey/verify-authentication",
 ]);
 
+const tables = ["user", "session", "account", "verification", "passkey", "rateLimit"];
+const schemaQuery =
+  "select count(*) as n from sqlite_master where type = 'table' and name in (" +
+  tables.map((name) => `'${name}'`).join(", ") +
+  ")";
+type SchemaProbe = {
+  prepare(sql: string): { first?(): Promise<unknown>; get?(): unknown };
+};
+
+// "off": this installation has no account bindings. "unavailable": bindings are
+// present but the account database cannot serve sign-in. Guest play never waits on it.
+export async function signInStatus(env: AccountBindings): Promise<"off" | "ready" | "unavailable"> {
+  const config = accountOptions(env);
+  if (!config) return "off";
+  try {
+    const statement = (config.database as SchemaProbe).prepare(schemaQuery);
+    const row = (await (statement.first?.() ?? statement.get?.())) as { n?: number } | null;
+    return Number(row?.n) === tables.length ? "ready" : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
 export async function accountRequest(request: Request, env: AccountBindings) {
   const config = accountOptions(env);
   const route = new URL(request.url).pathname.slice("/api/auth/".length);
   if (route === "status")
-    return Response.json({ enabled: !!config }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { enabled: (await signInStatus(env)) === "ready" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   if (!config || !routes.has(route)) return new Response(null, { status: 404 });
   if (request.method !== "GET" && request.headers.get("Origin") !== config.baseURL)
     return new Response(null, { status: 403 });

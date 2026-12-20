@@ -129,25 +129,29 @@ Check both orientations, mute, seeking, close and the return to a partially fill
 
 ### Optional accounts on Cloudflare
 
-The Worker runs guest-only by default. Better Auth uses a separate D1 database;
-no account cookie authorizes a game action. When enabled, sign in under the
-table form with an emailed six-digit code, save the nickname on the form, and
-optionally add a passkey. On another device choose **My account** to reuse the
-nickname. Leaving or signing out does not transfer a seat. See [Privacy](/app/(policies)/privacy/page.tsx)
+Production (`https://poppycock.mistystep.io`) has optional sign-in on.
+Better Auth uses its own D1 database (`poppycock-auth`, bound as `AUTH_DB`);
+no account cookie authorizes a game action, and rooms never require one. Sign
+in under the table form with an emailed six-digit code from
+`poppycock@forms.mistystep.io`, save the nickname on the form, and optionally
+add a passkey. On another device choose **My account** to reuse the nickname.
+Leaving or signing out does not transfer a seat. See [Privacy](/app/(policies)/privacy/page.tsx)
 and [Terms](/app/(policies)/terms/page.tsx).
 
-To enable on an authorized installation:
+`/api/health` reports `signIn`: `ready` (the account database answers with its
+schema), `unavailable` (bindings present but the database cannot serve sign-in;
+the sign-in button hides) or `off` (no account bindings). It never changes the
+health status code: guest play does not depend on accounts.
 
-1. Bind a dedicated D1 database as `AUTH_DB` under `d1_databases` in the
-   Worker config, and run `pnpm exec wrangler d1 migrations apply AUTH_DB --remote`
-   against that installation. Use `--local` for workerd development instead.
-2. Add `"send_email": [{"name":"AUTH_MAIL"}]` with Cloudflare Email Sending
-   configured for the sender. Set vars `AUTH_FROM` to the sender address and
-   `BETTER_AUTH_URL` to the exact HTTPS origin without a trailing slash.
-   Local workerd can use `http://localhost:8788` and captures mail locally.
-3. Supply a separate random `BETTER_AUTH_SECRET` (at least 32 random bytes)
-   via Worker secrets, never the guest keys. Never check it into source.
-4. Verify `GET /api/auth/status` reports enabled, exercise email and passkey
-   sign-in, then check guest create/join in a fresh profile. With the bindings
-   omitted, status reports disabled and the guest actions remain available.
+The wiring lives in `wrangler.jsonc`: `d1_databases` (`AUTH_DB`, migrations in
+`migrations/`), `send_email` (`AUTH_MAIL`, Cloudflare Email Sending for
+`forms.mistystep.io`), and vars `AUTH_FROM` and `BETTER_AUTH_URL` (the exact
+HTTPS origin, no trailing slash). `BETTER_AUTH_SECRET` (at least 32 random
+bytes, never the guest keys) is a Worker secret and never checked in.
+
+1. Apply new account migrations before the release that needs them:
+   `pnpm exec wrangler d1 migrations apply AUTH_DB --remote`. Use `--local`
+   for workerd development, with `--var BETTER_AUTH_URL:http://localhost:8788`.
+2. After a release, check `/api/health` reports `"signIn":"ready"`, exercise
+   email and passkey sign-in, then check guest create/join in a fresh profile.
    Standalone Next runs without the account service.

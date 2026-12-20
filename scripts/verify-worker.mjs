@@ -62,6 +62,8 @@ try {
         assert.equal(health.release, revision || `${version}+development`);
         assert.equal(health.environment, config.vars.SENTRY_ENVIRONMENT);
         assert.equal(health.backend, cloudflareBackend ? "cloudflare-do" : "fiery-spaniel-734");
+        // No local account secret or migrations: reported, never a guest-play dependency.
+        assert.ok(["off", "unavailable"].includes(health.signIn), `signIn: ${health.signIn}`);
         if (cloudflareBackend) {
           assert.equal(health.status, "unavailable");
           assert.equal(health.backendReady, false);

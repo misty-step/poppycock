@@ -1,4 +1,4 @@
-import { accountRequest, type AccountBindings } from "./accounts";
+import { accountRequest, signInStatus, type AccountBindings } from "./accounts";
 import { DurableObject } from "cloudflare:workers";
 import * as Sentry from "@sentry/cloudflare";
 import {
@@ -74,10 +74,12 @@ const handler = {
       const identity = await (await nextWorker.fetch(identityRequest, env, ctx)).json();
       if (identity === null || typeof identity !== "object" || !("backend" in identity))
         return new Response(null, { status: 503 });
+      // Optional accounts are reported, never a readiness dependency for guest play.
+      const signIn = await signInStatus(env);
       // Dormant rollout: the client is still Convex-bound. Don't pretend the
       // frozen, empty DO is its serving backend or make it a health dependency.
       if (identity.backend !== "cloudflare-do")
-        return healthResponse(request.method === "HEAD" ? null : identity);
+        return healthResponse(request.method === "HEAD" ? null : { ...identity, signIn });
       let backendReady = false;
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -113,7 +115,7 @@ const handler = {
       return healthResponse(
         request.method === "HEAD"
           ? null
-          : { ...identity, status: backendReady ? "ok" : "unavailable", backendReady },
+          : { ...identity, status: backendReady ? "ok" : "unavailable", backendReady, signIn },
         backendReady ? 200 : 503,
       );
     }

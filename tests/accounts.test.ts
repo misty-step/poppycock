@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { checkProperty, gen } from "@anomaly/tear/pbt";
 import { expect, it } from "vitest";
-import { accountRequest } from "../cloudflare/accounts";
+import { accountRequest, signInStatus } from "../cloudflare/accounts";
 
 const origin = "https://game.example";
 const email = "reader@example.org";
@@ -13,6 +13,40 @@ it("keeps accounts off without their own bindings", async () => {
   expect((await accountRequest(new Request(origin + "/api/auth/get-session"), {})).status).toBe(
     404,
   );
+});
+
+it("reports sign-in ready only when the account database can serve it", async () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    const env = {
+      AUTH_DB: db,
+      AUTH_MAIL: { send: async () => undefined },
+      AUTH_FROM: "table@example.org",
+      BETTER_AUTH_URL: origin,
+      BETTER_AUTH_SECRET: crypto.randomUUID(),
+    };
+    const status = async () =>
+      (await accountRequest(new Request(origin + "/api/auth/status"), env)).json();
+    expect(await signInStatus({})).toBe("off");
+    expect(await signInStatus({ ...env, BETTER_AUTH_SECRET: "short" })).toBe("off");
+    expect(await signInStatus(env)).toBe("unavailable");
+    expect(await status()).toEqual({ enabled: false });
+    db.exec(schema);
+    expect(await signInStatus(env)).toBe("ready");
+    expect(await status()).toEqual({ enabled: true });
+    expect(
+      await signInStatus({
+        ...env,
+        AUTH_DB: {
+          prepare: () => {
+            throw new Error("down");
+          },
+        },
+      }),
+    ).toBe("unavailable");
+  } finally {
+    db.close();
+  }
 });
 
 it("keeps sign-in codes single-use and sign-out final", async () => {
