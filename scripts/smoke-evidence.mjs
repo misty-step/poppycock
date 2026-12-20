@@ -1,6 +1,13 @@
 import { expect } from "@playwright/test";
-import { mkdir, mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+
+export async function parlorRevision(root) {
+  const lock = await readFile(join(root, "pnpm-lock.yaml"), "utf8");
+  const revision = lock.match(/misty-step\/parlor\/tar\.gz\/([a-f0-9]{40})/);
+  if (!revision) throw new Error("Missing locked Parlor revision");
+  return revision[1];
+}
 
 export async function createSmokeEvidence(root, kind) {
   const requested = process.env.POPPYCOCK_EVIDENCE_DIR;

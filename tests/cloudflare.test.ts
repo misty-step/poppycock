@@ -6,10 +6,7 @@ import type { JSONValue } from "convex/values";
 import { describe, expect, it } from "vitest";
 import { modules } from "../cloudflare/backend";
 import schema from "../convex/schema";
-import {
-  exportPage,
-  setWritesFrozen,
-} from "../vendor/parlor/integrations/cloudflare/dist/src/snapshot";
+import { exportPage, setWritesFrozen } from "../.parlor/integrations/cloudflare/dist/src/snapshot";
 
 // Synthetic authored catalog only. No credentials, network or source snapshots.
 describe("Cloudflare application mapping", () => {

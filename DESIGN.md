@@ -80,3 +80,7 @@ There are no turn timers, reveal delays, or total game caps. Progress counts rep
 - Don't add timers, stock marketing sections, tooltip-only explanations, unused tokens, or gratuitous decoration.
 - Don't treat shadcn defaults or a passing DESIGN.md linter as proof that the actual screens are usable.
 - Don't reset a player's chosen character when they switch tables, rejoin, or take a different seat.
+
+## Joining and inviting
+
+Give a guest the whole first screen, including in the lobby. Put optional sign-in below the table action, never in front of it. Keep a nickname separate from the private account email. Line up the three point values in one column, even when a rule runs long. The host can open the small lobby code into a larger scan target for friends across the room. Keep Privacy and Terms beside the other footer links.

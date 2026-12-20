@@ -5,7 +5,6 @@ import "@misty-step/manaburn/feedback.css";
 import { AppearanceProvider } from "@/components/appearance";
 import { TableSound } from "@/components/table-sound";
 import "./globals.css";
-import { Providers } from "./providers";
 
 // An HTML document fetched just before a rollout may reference a retired
 // JS bundle. Only retry a page that has never hydrated. Never interrupt play.
@@ -41,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="mb-feedback">
         <AppearanceProvider>
           <TableSound />
-          <Providers>{children}</Providers>
+          {children}
         </AppearanceProvider>
       </body>
     </html>

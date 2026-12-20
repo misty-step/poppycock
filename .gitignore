@@ -14,3 +14,5 @@ playwright-report/
 # Iron Forest installed binary and generated evidence
 .iron-forest/bin/
 .iron-forest/runtime/
+.parlor/
+.dev.vars*

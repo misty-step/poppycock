@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { api } from "../convex/_generated/api.js";
 import { cloudflareLocalTarget, cloudflarePreviewTarget } from "./smoke-target.mjs";
 import {
+  parlorRevision,
   captureSmokeScreenshot,
   createSmokeEvidence,
   waitForRenderedPhase,
@@ -68,8 +69,7 @@ const browser = await chromium.launch({
 const players = {};
 const report = {
   sourceRevision: process.env.POPPYCOCK_REVISION ?? "working-tree",
-  parlorRevision: JSON.parse(await readFile(join(root, "vendor/parlor/UPSTREAM.json"), "utf8"))
-    .commit,
+  parlorRevision: await parlorRevision(root),
   startedAt: new Date().toISOString(),
   origin: base,
   rounds: [],
@@ -200,6 +200,8 @@ try {
       [/Misty Step/i, "https://mistystep.io"],
       [/Parlor/i, "https://parlor.mistystep.io"],
       [/Changelog/i, "/changelog"],
+      [/Privacy/i, "/privacy"],
+      [/Terms/i, "/terms"],
     ]) {
       const link = footer.getByRole("link", { name: label });
       await expect(link).toBeVisible();
@@ -207,8 +209,33 @@ try {
     }
     await expect(footer.locator('img[src="/brand/after-hours.webp"][alt=""]')).toBeVisible();
     await capture(name, `front-door-${size}.png`);
+    await page.getByRole("button", { name: "How to play" }).click();
+    const scores = page.getByRole("dialog").locator("dl dd");
+    await expect(scores).toHaveText(["+2 points", "+1 point", "+2 points"]);
+    const rows = await scores.evaluateAll((scores) =>
+      scores.map((score) => {
+        const points = score.getBoundingClientRect();
+        const rule = score.previousElementSibling.getBoundingClientRect();
+        return { right: points.right, offset: points.top - rule.top };
+      }),
+    );
+    for (const row of rows) {
+      expect(Math.abs(row.offset)).toBeLessThan(2);
+      expect(Math.abs(row.right - rows[0].right)).toBeLessThan(2);
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
   }
   const home = players.Ada.page;
+  for (const heading of ["Privacy", "Terms of play"]) {
+    await home
+      .getByRole("contentinfo")
+      .getByRole("link", { name: heading.split(" ")[0] })
+      .click();
+    await expect(home.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await home.getByRole("link", { name: "Back to game" }).click();
+    await expect(home.getByLabel("Your name")).toBeVisible();
+  }
   await home.getByRole("button", { name: /Theme is system/ }).click();
   await home.getByRole("button", { name: /Theme is light/ }).click();
   await home.reload();
@@ -218,12 +245,42 @@ try {
   await expect(home.locator("html")).not.toHaveAttribute("data-mb-theme");
   report.checks.push(
     "Desktop and phone offer create and join without practice. The illustrated footer links to Misty Step, Parlor and the changelog.",
+    "Rules keep points aligned on desktop and phone. Privacy and Terms each open and return to the game.",
     "Theme persists across reload and resets to system.",
   );
   await players.Ada.page.getByLabel("Your name").fill("Ada");
   await players.Ada.page.getByRole("button", { name: "Create table", exact: true }).click();
   await expect(players.Ada.page.locator(".room-code strong")).toBeVisible();
   const code = await players.Ada.page.locator(".room-code strong").innerText();
+  const desktop = home.viewportSize();
+  await home.setViewportSize({ width: 390, height: 844 });
+  const lobbyFooter = home.getByRole("contentinfo");
+  await expect(lobbyFooter).toBeVisible();
+  expect(await lobbyFooter.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+    844,
+  );
+  for (const label of ["Privacy", "Terms"]) {
+    await expect(lobbyFooter.getByRole("link", { name: label })).toHaveAttribute(
+      "href",
+      "/" + label.toLowerCase(),
+    );
+  }
+  await home.setViewportSize(desktop);
+  const qrName = `Scan to join table ${code}`;
+  const lobbyQr = home.getByRole("img", { name: qrName });
+  await expect(lobbyQr).toBeVisible();
+  const lobbyWidth = await lobbyQr.evaluate((el) => el.getBoundingClientRect().width);
+  await home.getByRole("button", { name: "Open invitation" }).click();
+  const invitation = home.getByRole("dialog").getByRole("img", { name: qrName });
+  await expect(invitation).toBeVisible();
+  expect(await invitation.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(
+    lobbyWidth * 1.5,
+  );
+  await home.keyboard.press("Escape");
+  await expect(home.getByRole("dialog")).toBeHidden();
+  report.checks.push(
+    "Single-host phone lobby keeps the footer below the fold. Open invitation enlarges the desktop QR.",
+  );
   await joinTable("Bea", code);
   await joinTable("Cy", code);
   await expect(players.Ada.page.locator(".player-row")).toHaveCount(3);

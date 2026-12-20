@@ -29,7 +29,7 @@ Poppycock opts out of Parlor’s 30-minute match cap. There are no writing, voti
 
 ## Local development
 
-Requirements: Node.js 22.12+ and pnpm 11.25.0. The tracked workspace contains the actual pinned Parlor source; no sibling checkout or cross-repository credentials are needed.
+Requirements: Node.js 22.12+ and pnpm 11.25.0. The lockfile resolves Manaburn and Parlor from their upstream master branches. No sibling checkout is needed.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -53,7 +53,7 @@ Restart `pnpm dev`, then open `http://192.168.1.50:3210` on each phone. Next’s
 To repeat the browser exercise over that same non-loopback HTTP origin, run `POPPYCOCK_BASE_URL=http://192.168.1.50:3210 pnpm smoke`. This covers the browser security context used by ordinary HTTP LAN development, where `crypto.randomUUID()` is unavailable.
 
 ```sh
-pnpm check       # vendored package build, application types, regression tests
+pnpm check       # upstream package build, application types, regression tests
 pnpm build       # production Next.js build
 pnpm format      # format game-owned code, not the pinned upstream snapshot
 pnpm reset --yes-delete-local-data  # reset only the isolated local game database
@@ -80,7 +80,7 @@ This is one application with one game-owned Convex schema, not a game plus a sep
 - One `@parlor/react` guest provider lives above all room phases. Real Parlor heartbeat, wake-lock, and QR components/controllers serve the room. `@parlor/core` classifies timestamp-based presence against the local display clock; the server controls actual eligibility and host selection.
 - A game-owned internal schedule calls Parlor’s bounded abandonment sweeper and schedules cursor continuation. Poppycock starts matches with `hardDeadline: false`; other Parlor consumers retain the default cap unless they explicitly opt out. No scheduled job advances a Poppycock turn.
 
-The exact upstream repository and revision are recorded in [`vendor/parlor/UPSTREAM.json`](vendor/parlor/UPSTREAM.json). Vendored source is not a reimplementation and is not locally patched.
+The [lockfile](pnpm-lock.yaml) records the exact upstream revisions. `pnpm build:parlor` (included in bootstrap, check and build) compiles the six original projects from the installed Parlor monorepo into the ignored `.parlor/` directory. The `@parlor/*` links point there; on a fresh install they resolve after that first build. Run `pnpm test:parlor` to exercise the upstream tests.
 
 ### Upgrading an existing timed deployment
 
@@ -126,3 +126,28 @@ Cloudflare R2 bucket `poppycock-trailers` serves
 Use VP9/Opus and H.264/AAC with fast start. Publish replacements under a fresh version
 path because these files are cached for a year. Keep masters and working files private.
 Check both orientations, mute, seeking, close and the return to a partially filled form.
+
+### Optional accounts on Cloudflare
+
+The Worker runs guest-only by default. Better Auth uses a separate D1 database;
+no account cookie authorizes a game action. When enabled, sign in under the
+table form with an emailed six-digit code, save the nickname on the form, and
+optionally add a passkey. On another device choose **My account** to reuse the
+nickname. Leaving or signing out does not transfer a seat. See [Privacy](/app/(policies)/privacy/page.tsx)
+and [Terms](/app/(policies)/terms/page.tsx).
+
+To enable on an authorized installation:
+
+1. Bind a dedicated D1 database as `AUTH_DB` under `d1_databases` in the
+   Worker config, and run `pnpm exec wrangler d1 migrations apply AUTH_DB --remote`
+   against that installation. Use `--local` for workerd development instead.
+2. Add `"send_email": [{"name":"AUTH_MAIL"}]` with Cloudflare Email Sending
+   configured for the sender. Set vars `AUTH_FROM` to the sender address and
+   `BETTER_AUTH_URL` to the exact HTTPS origin without a trailing slash.
+   Local workerd can use `http://localhost:8788` and captures mail locally.
+3. Supply a separate random `BETTER_AUTH_SECRET` (at least 32 random bytes)
+   via Worker secrets, never the guest keys. Never check it into source.
+4. Verify `GET /api/auth/status` reports enabled, exercise email and passkey
+   sign-in, then check guest create/join in a fresh profile. With the bindings
+   omitted, status reports disabled and the guest actions remain available.
+   Standalone Next runs without the account service.

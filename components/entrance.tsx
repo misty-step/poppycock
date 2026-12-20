@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { normalizeDisplayName, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@parlor/core";
 import { ArrowRight, Plus, LogIn, Users, Layers3, Smartphone } from "lucide-react";
 import { Trailer } from "./trailer";
+import { Account } from "./account";
 import { sound } from "./table-sound";
 
 import { BusyIcon, ErrorNotice } from "@/components/game-ui";
@@ -282,6 +283,7 @@ export function Entrance({
               {mode === "join" && form}
             </TabsContent>
           </Tabs>
+          <Account name={name} onName={setName} />
         </div>
       </div>
     </section>

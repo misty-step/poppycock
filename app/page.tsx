@@ -20,7 +20,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { gameError } from "@/lib/game-error";
 import { GuestAccessError } from "@/lib/guest-issuer";
 import { avatarForSeat } from "@/lib/avatars";
-import { useGuest } from "./providers";
+import { Providers, useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { SoundButton, useDealSounds } from "@/components/table-sound";
@@ -113,6 +113,14 @@ class RoomBoundary extends Component<
 }
 
 export default function Home() {
+  return (
+    <Providers>
+      <Game />
+    </Providers>
+  );
+}
+
+function Game() {
   const guest = useGuest();
   const [mounted, setMounted] = useState(false);
   const [roomId, setRoomId] = useState<Id<"rooms"> | null>(null);
@@ -182,23 +190,28 @@ export default function Home() {
             <Entrance token={guest.credential} initialCode={joinCode} enter={enter} />
           </main>
         )}
-        {roomId && (
-          <footer className="site-footer">
-            <Brand />
-            <p>
-              A{" "}
-              <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
-                Misty Step<span className="sr-only"> (opens in a new tab)</span>
-              </a>{" "}
-              game. Built with{" "}
-              <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">
-                Parlor<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              . <a href="/changelog">Changelog</a>
-            </p>
-          </footer>
-        )}
       </div>
+      {roomId && (
+        <footer className="site-footer">
+          <Brand />
+          <p>
+            A{" "}
+            <a href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
+              Misty Step<span className="sr-only"> (opens in a new tab)</span>
+            </a>{" "}
+            game. Built with{" "}
+            <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">
+              Parlor<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </p>
+          <nav aria-label="About Poppycock" className="flex flex-wrap gap-x-5 *:py-3">
+            <a href="/changelog">Changelog</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+          </nav>
+        </footer>
+      )}
       {atDoor && <ClosingScene />}
     </>
   );
@@ -272,7 +285,15 @@ function createRequestId() {
   return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
 
-function Invitation({ code, url }: { code: string; url: string }) {
+function Invitation({
+  code,
+  url,
+  expanded = false,
+}: {
+  code: string;
+  url: string;
+  expanded?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
   const link = useRef<HTMLInputElement>(null);
@@ -297,7 +318,11 @@ function Invitation({ code, url }: { code: string; url: string }) {
         <strong className="table-code">{code}</strong>
       </div>
       <div className="mx-auto flex w-fit max-w-full rounded-md bg-white p-3">
-        <QRCodeDisplay value={url} size={144} label={`Scan to join table ${code}`} />
+        <QRCodeDisplay
+          value={url}
+          size={expanded ? 288 : 144}
+          label={`Scan to join table ${code}`}
+        />
       </div>
       <Button variant="outline" className="w-full" onClick={() => void copy()}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -742,7 +767,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
               Share this code or link. Each player joins on their own phone.
             </DialogDescription>
           </DialogHeader>
-          <Invitation code={state.room.code} url={joinUrl} />
+          <Invitation code={state.room.code} url={joinUrl} expanded />
         </DialogContent>
       </Dialog>
       <RulesDialog

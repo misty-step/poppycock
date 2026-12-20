@@ -180,9 +180,6 @@ label.option,
   background: #15100dc2;
 }
 .app-shell.cover {
-  min-height: 100vh;
-  /* WebKit can round a viewport unit down by a fraction of a CSS pixel. */
-  min-height: calc(100dvh + 1px);
   max-width: 1192px;
 }
 /* Swap paper and ink together, including during live OS theme changes. */
@@ -556,10 +553,6 @@ label.option,
   }
   .invite-board .invitation > :nth-child(n + 3) {
     grid-column: 1/-1;
-  }
-  .invite-board .invitation svg {
-    max-width: 100%;
-    height: auto;
   }
   .invite-board .invitation .table-code {
     font-size: min(2.8rem, 15cqi);
@@ -1594,7 +1587,7 @@ label.option:not([data-own]):active {
   .imprint a {
     font-size: 0.94rem;
   }
-  .imprint a:last-child {
+  .imprint a[href="/changelog"] {
     justify-content: center;
     width: 100%;
   }

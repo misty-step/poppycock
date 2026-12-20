@@ -1,3 +1,4 @@
+import { accountRequest, type AccountBindings } from "./accounts";
 import { DurableObject } from "cloudflare:workers";
 import * as Sentry from "@sentry/cloudflare";
 import {
@@ -45,10 +46,11 @@ export const PoppycockBackend = Sentry.instrumentDurableObjectWithSentry(
   BackendObject,
 );
 
-type Env = Parameters<typeof nextWorker.fetch>[1] & {
-  POPPYCOCK_BACKEND: DurableObjectNamespaceLike;
-  POPPYCOCK_BACKEND_ADMIN_KEY?: string;
-};
+type Env = AccountBindings &
+  Parameters<typeof nextWorker.fetch>[1] & {
+    POPPYCOCK_BACKEND: DurableObjectNamespaceLike;
+    POPPYCOCK_BACKEND_ADMIN_KEY?: string;
+  };
 
 const handler = {
   async fetch(request: Request, env: Env, ctx: Parameters<typeof nextWorker.fetch>[2]) {
@@ -127,6 +129,7 @@ const monitoredFrontend = Sentry.withSentry(sentryOptions, handler);
 export default {
   fetch(request: Request, env: Env, ctx: Parameters<typeof nextWorker.fetch>[2]) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/auth/")) return accountRequest(request, env);
     // Sentry's automatic binding tracer rewrites upgrade requests (observed426).
     // Preserve the original request and raw namespace at this protocol boundary;
     // the destination DO owns backend error/cron instrumentation.

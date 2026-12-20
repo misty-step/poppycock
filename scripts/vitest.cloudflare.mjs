@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "convex-test": fileURLToPath(
-        new URL("../vendor/parlor/integrations/cloudflare/dist/src/testing.js", import.meta.url),
+        new URL("../.parlor/integrations/cloudflare/dist/src/testing.js", import.meta.url),
       ),
     },
   },

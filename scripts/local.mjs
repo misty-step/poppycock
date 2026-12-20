@@ -514,5 +514,5 @@ export async function startWeb(processes, local) {
 }
 
 export async function buildParlor(processes) {
-  await processes.run("pnpm", ["build:parlor"], { label: "vendored Parlor build" });
+  await processes.run("pnpm", ["build:parlor"], { label: "Parlor build" });
 }

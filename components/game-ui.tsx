@@ -143,7 +143,7 @@ export function RulesDialog({
           <DialogTitle ref={title} tabIndex={-1} className="outline-none">
             How to play
           </DialogTitle>
-          <DialogDescription>3–12 players. Six rounds. No time limit.</DialogDescription>
+          <DialogDescription>3–12 players. Six untimed rounds.</DialogDescription>
         </DialogHeader>
         <ol className="rules-steps">
           <li>
@@ -180,19 +180,13 @@ export function RulesDialog({
         </ol>
         <div className="rounded-md bg-secondary p-4">
           <h3 className="mb-2 font-bold">Scoring</h3>
-          <dl className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt>Vote for the truth</dt>
-              <dd className="font-bold tabular-nums">+2 points</dd>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt>Each player who votes for your bluff</dt>
-              <dd className="font-bold tabular-nums">+1 point</dd>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt>Write the exact truth (you don't vote that round)</dt>
-              <dd className="font-bold tabular-nums">+2 points</dd>
-            </div>
+          <dl className="grid grid-cols-[minmax(0,1fr)_max-content] items-baseline gap-x-4 gap-y-3 text-sm wrap-anywhere [&_dd]:text-right [&_dd]:font-bold [&_dd]:tabular-nums">
+            <dt>Vote for the truth</dt>
+            <dd>+2 points</dd>
+            <dt>Each player you fool</dt>
+            <dd>+1 point</dd>
+            <dt>Write the exact truth (you sit out the vote)</dt>
+            <dd>+2 points</dd>
           </dl>
         </div>
         <details className="help-disclosure">

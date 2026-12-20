@@ -19,7 +19,7 @@ copy-only or isolated presentation change.
 | Deck, pack selection, provenance registry | `pnpm test -- tests/content.test.ts`; game tests for draw-rule changes; `pnpm catalog` regenerates owned artifacts | Source accuracy or editorial quality; `pnpm sources` is an explicit network URL audit, not routine gameplay setup |
 | Avatar, dialog, responsive layout, keyboard behavior | The applicable [focused browser journey](#focused-browser-journeys) against real local services | A screenshot alone cannot prove saved state, cancellation, or authorization |
 | Parlor pin or integration boundary | Imported [Parlor guidance](../.agents/skills/parlor/SKILL.md), `pnpm test:parlor`, and affected game/issuer/browser checks | A framework test does not exercise this game's frontend |
-| Broad executable cutover | `pnpm check` plus the affected browser path; CI also builds production and verifies vendored packages | Hosted readiness or physical devices |
+| Broad executable cutover | `pnpm check` plus the affected browser path; CI also builds production and verifies upstream packages | Hosted readiness or physical devices |
 
 The existing [CI workflow](../.github/workflows/ci.yml) already runs meaningful
 unit, type, build, and real multiplayer checks using synthetic local state. It
@@ -78,7 +78,7 @@ CI's fresh `test-results/multiplayer/` override remains supported.
 `POPPYCOCK_REVISION` is a label, not a checkout or deployment operation. If source
 is dirty, retain the reviewed diff/source snapshot in approved artifact storage
 and record its identity alongside the base commit. Keep
-[`vendor/parlor/UPSTREAM.json`](../vendor/parlor/UPSTREAM.json) with the candidate.
+[`pnpm-lock.yaml`](../pnpm-lock.yaml) with the candidate.
 Do not label an unknown working tree or mismatched deployed target as that commit.
 
 ### Interactive or already-running local target

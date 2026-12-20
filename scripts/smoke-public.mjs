@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api } from "../convex/_generated/api.js";
 import {
+  parlorRevision,
   captureSmokeScreenshot,
   createSmokeEvidence,
   waitForRenderedPhase,
@@ -30,8 +31,7 @@ const browser = await chromium.launch({
 const players = {};
 const report = {
   sourceRevision: process.env.POPPYCOCK_REVISION ?? "working-tree",
-  parlorRevision: JSON.parse(await readFile(join(root, "vendor/parlor/UPSTREAM.json"), "utf8"))
-    .commit,
+  parlorRevision: await parlorRevision(root),
   startedAt: new Date().toISOString(),
   origin,
   convexUrl,

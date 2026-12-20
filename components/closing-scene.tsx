@@ -42,6 +42,8 @@ export function ClosingScene() {
           <a href="/changelog">
             Changelog <span className="edition">v{release["."]}</span>
           </a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
         </nav>
       </div>
     </footer>

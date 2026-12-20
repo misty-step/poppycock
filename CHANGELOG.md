@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.0](https://github.com/misty-step/poppycock/compare/v1.5.4...v1.6.0) (2026-12-20)
+
+- Show a bigger invitation across the table, read the scoring rules at a glance and find Privacy and Terms below the game. No account needed.
+- Hosts running their own copy can enable email codes and passkeys to remember nicknames.
+
 ## [1.5.4](https://github.com/misty-step/poppycock/compare/v1.5.3...v1.5.4) (2026-12-16)
 
 - The table gets the whole first screen. Scroll down to see the rooster’s after-hours game.
