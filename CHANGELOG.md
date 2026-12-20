@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.0](https://github.com/misty-step/poppycock/compare/v1.6.0...v1.7.0) (2026-12-20)
+
+- Sign in if you like: get a six-digit code by email or use a passkey to keep your nickname on every device. Guest play still needs no account.
+- Closing the sign-in window always works, even while a passkey prompt is waiting.
+
 ## [1.6.0](https://github.com/misty-step/poppycock/compare/v1.5.4...v1.6.0) (2026-12-20)
 
 - Show a bigger invitation across the table, read the scoring rules at a glance and find Privacy and Terms below the game. No account needed.
