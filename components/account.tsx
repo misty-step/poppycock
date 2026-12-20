@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyRound, Mail } from "lucide-react";
 import { normalizeDisplayName } from "@parlor/core";
 import { Button } from "./ui/button";
@@ -26,6 +26,9 @@ export function Account({ name, onName }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Closing the dialog abandons a pending action (e.g. a passkey prompt the
+  // player walked away from), so nothing stays locked on "One moment…".
+  const attempt = useRef(0);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -50,14 +53,18 @@ export function Account({ name, onName }: Props) {
     success: string,
   ) {
     if (busy) return;
+    const current = ++attempt.current;
+    const stale = () => current !== attempt.current;
     setBusy(true);
     setError("");
     setMessage("");
     try {
       const { client } = await import("./auth-client");
       const result = await action(client);
+      if (stale()) return;
       if (result.error) throw new Error();
       const session = await client.getSession();
+      if (stale()) return;
       if (session.error) throw new Error();
       setUser(session.data?.user ?? null);
       setMessage(success);
@@ -67,9 +74,9 @@ export function Account({ name, onName }: Props) {
         setCode("");
       }
     } catch {
-      setError(failure);
+      if (!stale()) setError(failure);
     } finally {
-      setBusy(false);
+      if (!stale()) setBusy(false);
     }
   }
 
@@ -80,6 +87,10 @@ export function Account({ name, onName }: Props) {
         <Dialog
           open={open}
           onOpenChange={(value) => {
+            if (!value) {
+              attempt.current++;
+              setBusy(false);
+            }
             setOpen(value);
             setMessage("");
             setError("");
