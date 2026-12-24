@@ -324,6 +324,9 @@ try {
         players.Bea.page.getByRole("textbox", { name: "Your answer", exact: true }),
       ).toBeVisible();
       const bea = players.Bea.page;
+      await expect(bea.getByLabel("How a round works")).toBeVisible();
+      await bea.getByRole("button", { name: "Got it" }).click();
+      await expect(players.Cy.page.getByLabel("How a round works")).toBeVisible();
       await bea.getByRole("button", { name: "Cy", exact: true }).click();
       await bea.getByRole("button", { name: "Mute sound" }).click();
       await bea.reload();
@@ -331,6 +334,7 @@ try {
         "aria-pressed",
         "true",
       );
+      await expect(bea.getByLabel("How a round works")).toHaveCount(0);
       await bea.getByRole("button", { name: "Turn sound on" }).click();
       await capture("Bea", "writing-phone.png", "writing");
       await expect(
@@ -342,6 +346,8 @@ try {
     }
     if (round === 2) {
       const bea = players.Bea.page;
+      await expect(players.Cy.page.locator('[data-round="2"]')).toBeVisible();
+      await expect(players.Cy.page.getByLabel("How a round works")).toHaveCount(0);
       await bea.reload();
       await bea.getByRole("button", { name: "Round book" }).click();
       const book = bea.getByRole("dialog", { name: "Round book" });
@@ -466,6 +472,9 @@ try {
         bea = players.Bea.page;
       await expect(bea.getByText("Called it! Cy took the bait.")).toBeVisible();
       await expect(ada.locator(".truth-slip")).toHaveCount(0);
+      await expect(ada.locator(".deal-chips, .deal-scoreboard, .deal-payoff")).toHaveCount(0);
+      await expect(bea.locator(".deal-shared")).toContainText("Ada fooled Bea.");
+      await expect(bea.locator(".deal-shared")).toContainText("Bea fooled Cy.");
       await ada.getByRole("button", { name: "Turn it over" }).click();
       await expect(ada.locator(".turnover")).toContainText(/fooled|Two points/);
       await capture("Ada", "first-reading.png", "reveal");
@@ -483,6 +492,24 @@ try {
       );
       await capture("Ada", "reveal-desktop.png", "reveal");
       await capture("Bea", "reveal-phone.png", "reveal");
+    }
+    const phone = players.Bea.page;
+    await expect(phone.locator(".deal-chip small")).toHaveText(
+      reveal.players.map(({ score }) => `${score} ${score === 1 ? "pt" : "pts"}`),
+    );
+    for (const player of reveal.players) {
+      const row = phone
+        .locator(".deal-score-row")
+        .filter({ has: phone.locator(".deal-score-name b", { hasText: player.name }) });
+      await expect(row.locator(".deal-score-delta")).toHaveText(
+        (player.roundPoints ? "+" : "") + player.roundPoints + " this round",
+      );
+      await expect(row.locator(".deal-score-total b")).toHaveText(String(player.score));
+    }
+    if (round === 2) {
+      const shared = phone.locator(".deal-score-why").filter({ hasText: "Shared bluff" });
+      await expect(shared).toHaveCount(2);
+      await expect(shared).toHaveText([/fooled Cy \+1/, /fooled Cy \+1/]);
     }
     if (round === 3) {
       await players.Ada.page.getByRole("button", { name: "Table options", exact: true }).click();
