@@ -212,10 +212,72 @@ export function RulesDialog({
   );
 }
 
-export function Scoreboard({ game, final = false }: { game: GameView; final?: boolean }) {
+export function Scoreboard({
+  game,
+  final = false,
+  reasons,
+  viewerId,
+}: {
+  game: GameView;
+  final?: boolean;
+  reasons?: Map<string, string[]>;
+  viewerId?: string;
+}) {
   const id = useId();
   const sorted = [...game.players].sort((a, b) => b.score - a.score || a.seatIndex - b.seatIndex);
   let rank = 0;
+  if (reasons) {
+    return (
+      <section
+        id="round-scores"
+        tabIndex={-1}
+        className="surface-panel scoreboard deal-scoreboard"
+        aria-labelledby={id}
+      >
+        <div className="deal-score-head">
+          <div className="min-w-0 space-y-1">
+            <p className="deal-kicker">Round {game.round}</p>
+            <h2 id={id} className="deal-sec">
+              Why points moved
+            </h2>
+          </div>
+          <div className="deal-score-columns" aria-hidden="true">
+            <span>This round</span>
+            <span>Total</span>
+          </div>
+        </div>
+        <ol className="deal-score-list">
+          {sorted.map((player) => {
+            const parts = reasons.get(player.playerId) ?? ["No points this round"];
+            const delta = player.roundPoints;
+            return (
+              <li className="deal-score-row" key={player.playerId}>
+                <Face small playerId={player.playerId} seat={player.seatIndex} />
+                <div className="deal-score-who">
+                  <p className="deal-score-name">
+                    <b>{player.name}</b>
+                    {player.playerId === viewerId && <span className="deal-you">you</span>}
+                  </p>
+                  <p className="deal-score-why">{parts.join(" · ")}</p>
+                </div>
+                <div className="deal-score-delta" data-zero={delta === 0 || undefined}>
+                  {delta > 0 ? `+${delta}` : "0"}
+                  <span className="sr-only"> this round</span>
+                </div>
+                <div className="deal-score-total">
+                  <b>{player.score}</b>
+                  <span className="sr-only"> total</span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="deal-legend">
+          +2 for finding or writing the exact truth · +1 for every player a bluff fools.
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="surface-panel scoreboard" aria-labelledby={id}>
       <div className="mb-4 flex items-end justify-between gap-4">

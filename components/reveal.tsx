@@ -47,6 +47,67 @@ function Faces({ table, ids }: { table: Table; ids: string[] }) {
   );
 }
 
+export function roundReasons(game: GameView, viewerId: string) {
+  const table = { players: game.players, viewerId };
+  const reasons = new Map<string, string[]>(game.players.map((player) => [player.playerId, []]));
+  for (const option of game.options) {
+    const authors = option.authors ?? [];
+    const voters = option.voters ?? [];
+    if (option.truth) {
+      for (const playerId of authors) reasons.get(playerId)?.push("Wrote the truth +2");
+      for (const playerId of voters) reasons.get(playerId)?.push("Found the truth +2");
+      continue;
+    }
+    for (const playerId of voters) reasons.get(playerId)?.push(`Fooled by ${who(table, authors)}`);
+    for (const playerId of authors) {
+      const coauthors = authors.filter((id) => id !== playerId);
+      if (voters.length) {
+        reasons
+          .get(playerId)
+          ?.push(
+            coauthors.length
+              ? `Shared bluff with ${who(table, coauthors)} · fooled ${who(table, voters)} +${voters.length}`
+              : `Fooled ${who(table, voters)} +${voters.length}`,
+          );
+      } else {
+        reasons
+          .get(playerId)
+          ?.push(
+            coauthors.length
+              ? `Shared bluff with ${who(table, coauthors)} · nobody bit`
+              : "Nobody bit",
+          );
+      }
+    }
+  }
+  for (const player of game.players) {
+    const list = reasons.get(player.playerId);
+    if (list && list.length === 0) list.push("No answer or vote");
+  }
+  return reasons;
+}
+
+function sharedPayoff(game: GameView, table: Table) {
+  const parts: string[] = [];
+  const truth = game.options.find((option) => option.truth);
+  if (truth) {
+    const authors = truth.authors ?? [];
+    const voters = truth.voters ?? [];
+    if (authors.length && voters.length)
+      parts.push(
+        `${who(table, authors, false)} wrote the truth. ${who(table, voters, false)} found it.`,
+      );
+    else if (authors.length) parts.push(`${who(table, authors, false)} wrote the truth.`);
+    else if (voters.length) parts.push(`${who(table, voters, false)} found the truth.`);
+    else parts.push("Nobody found the truth.");
+  }
+  for (const option of game.options) {
+    if (option.truth || !option.voters?.length) continue;
+    parts.push(`${who(table, option.authors, false)} fooled ${who(table, option.voters, false)}.`);
+  }
+  return parts.join(" ");
+}
+
 function Highlights({ best, table }: { best: ReturnType<typeof bestBluffs>; table: Table }) {
   const [index, setIndex] = useState(0);
   const option = best[index];
@@ -215,7 +276,8 @@ export function Reading({
               <>
                 <Faces table={table} ids={option.authors ?? []} />
                 <p>
-                  <b>{who(table, option.authors, false)}</b> fooled {who(table, [voter], false)}!
+                  <b>{who(table, option.authors, false)}</b> fooled {who(table, [voter], false)}! +1
+                  point{(option.authors?.length ?? 0) > 1 ? " each" : ""}.
                 </p>
               </>
             )
@@ -290,52 +352,82 @@ export function Reveal({
   pick: string;
 }) {
   const table = { players: game.players, viewerId };
-  const chosen = game.options.find((o) => o.id === game.ownVoteId);
-  const own = game.options.find((o) => o.own);
-  const me = game.players.find((p) => p.playerId === viewerId);
+  const chosen = game.options.find((option) => option.id === game.ownVoteId);
+  const own = game.options.find((option) => option.own);
+  const me = game.players.find((player) => player.playerId === viewerId);
   const fooled = own?.voters ?? [];
+  const ownCoauthors = (own?.authors ?? []).filter((id) => id !== viewerId);
+  const ownWho = ownCoauthors.length ? `You and ${who(table, ownCoauthors)}` : "You";
   const headline = !me
     ? "The truth is out."
     : own?.truth
       ? "You wrote the truth!"
       : chosen?.truth
-        ? "You found the truth!"
+        ? fooled.length
+          ? `You found the truth — and ${who(table, fooled)} bought your bluff!`
+          : "You found the truth!"
         : chosen
-          ? who(table, chosen.authors, false) + " fooled you!"
+          ? `${who(table, chosen.authors, false)} fooled you!`
           : fooled.length
-            ? "They bought it!"
-            : "The truth is out.";
-  const mark = game.players.find((p) => p.playerId === pick);
+            ? `${who(table, fooled)} bought your bluff!`
+            : own
+              ? "Nobody bought your bluff."
+              : "The truth is out.";
+  const mark = game.players.find((player) => player.playerId === pick);
+  const lettered = game.options.map((option, index) => ({
+    ...option,
+    letter: String.fromCharCode(65 + index),
+  }));
+  const truth = lettered.find((option) => option.truth);
+  const truthAuthors = truth?.authors ?? [];
+  const truthVoters = truth?.voters ?? [];
+  const bluffs = lettered
+    .filter((option) => !option.truth)
+    .sort((a, b) => (b.voters?.length ?? 0) - (a.voters?.length ?? 0));
+  const summary = sharedPayoff(game, table);
+
   return (
     <>
-      <section className="payoff">
-        <div className="verdict">
-          <div className="verdict-copy">
+      <section className="payoff deal-payoff">
+        <div className="verdict deal-verdict">
+          <div className="verdict-copy deal-verdict-copy">
+            <p className="deal-kicker">Round {game.round} · Revealed</p>
+            <h2 className="deal-verdict-title">{headline}</h2>
             {me && (
-              <p className="kicker">
-                +{me.roundPoints} {me.roundPoints === 1 ? "point" : "points"} this round
-              </p>
-            )}
-            <h2 className="screen-title">{headline}</h2>
-            {(chosen?.truth || own?.truth) && (
-              <p>Two points for {chosen?.truth ? "finding" : "writing"} the truth.</p>
-            )}
-            {chosen && !chosen.truth && <p>You picked “{chosen.text}”.</p>}
-            {own && !own.truth && <blockquote className="my-bluff">“{own.text}”</blockquote>}
-            {own && !own.truth && (
-              <div className="buyers">
-                {fooled.length > 0 && <Faces table={table} ids={fooled} />}
-                <p>
-                  {fooled.length ? (
-                    <>
-                      <strong>You fooled {who(table, fooled)}.</strong> +{fooled.length}{" "}
-                      {fooled.length === 1 ? "point" : "points"}
-                    </>
-                  ) : (
-                    "Nobody bought your bluff."
-                  )}
-                </p>
+              <div className="deal-bigpoints" data-zero={me.roundPoints === 0 || undefined}>
+                <b>+{me.roundPoints}</b>
+                <span>this round</span>
               </div>
+            )}
+            {me && own?.truth && (
+              <p className="deal-verdict-line">Two points for writing the truth.</p>
+            )}
+            {me && chosen?.truth && (
+              <p className="deal-verdict-line">Two points for finding the truth.</p>
+            )}
+            {me && chosen && !chosen.truth && (
+              <p className="deal-verdict-line">You picked “{chosen.text}”.</p>
+            )}
+            {me && own && !own.truth && (
+              <>
+                <blockquote className="my-bluff">“{own.text}”</blockquote>
+                <div className="buyers">
+                  {fooled.length > 0 && <Faces table={table} ids={fooled} />}
+                  <p>
+                    {fooled.length ? (
+                      <>
+                        <strong>
+                          {ownWho} fooled {who(table, fooled)}.
+                        </strong>{" "}
+                        +{fooled.length} {fooled.length === 1 ? "point" : "points"}
+                        {ownCoauthors.length ? " each" : ""}
+                      </>
+                    ) : (
+                      "Nobody bought your bluff."
+                    )}
+                  </p>
+                </div>
+              </>
             )}
             {mark && (
               <p className="prediction">
@@ -357,22 +449,104 @@ export function Reveal({
             className={`bird ${own?.truth || chosen?.truth ? "winner" : "laugh"}`}
           />
         </div>
-        <div className="truth-slip">
-          <p className="stamp true">
-            <Check size={16} aria-hidden="true" />
-            The truth
-          </p>
-          <p>{game.prompt.question}</p>
-          <h2 className="section-title">{game.truth}</h2>
-          {game.source && <Citation source={game.source} />}
+      </section>
+
+      <section className="deal-recap">
+        <h2 className="deal-sec">Who fooled whom</h2>
+        <p className="deal-shared">{summary}</p>
+        <div className="deal-recap-actions">
+          <Replay table={table} options={game.options} />
+          <a href="#round-scores">See points</a>
         </div>
       </section>
-      <section className="tally">
-        <div className="tally-title">
-          <h2 className="section-title">Who fooled whom</h2>
-          <Replay table={table} options={game.options} />
-        </div>
-        <Ballots table={table} options={game.options} />
+
+      <section className="deal-reveal-cards" aria-label="Every answer, face up">
+        <section
+          className="truth-slip deal-rcard truth"
+          data-truth="true"
+          data-accepted={truthVoters.includes(viewerId) || undefined}
+        >
+          <div className="deal-rcard-top">
+            <span>The truth</span>
+            <span>{truth?.letter}</span>
+          </div>
+          <p className="deal-rcard-question">{game.prompt.question}</p>
+          <h2 className="deal-rcard-text">{game.truth}</h2>
+          {game.source && <Citation source={game.source} />}
+          <div className="deal-rcard-foot">
+            {truthAuthors.length > 0 && (
+              <p>
+                Written by <b>{who(table, truthAuthors)}</b> · +2
+                {truthAuthors.length > 1 && " each"}
+              </p>
+            )}
+            <div className="deal-rcard-result">
+              {truthVoters.length > 0 && <Faces table={table} ids={truthVoters} />}
+              <p>
+                {truthVoters.length > 0 ? (
+                  <>
+                    Found by <b>{who(table, truthVoters)}</b> · +2
+                    {truthVoters.length > 1 && " each"}
+                  </>
+                ) : (
+                  "No votes for the truth."
+                )}
+              </p>
+            </div>
+            {truthVoters.includes(viewerId) && (
+              <span className="your-vote">
+                <CheckCheck aria-hidden="true" size={15} /> Your locked vote
+              </span>
+            )}
+          </div>
+        </section>
+        {bluffs.map((option) => {
+          const authors = option.authors ?? [];
+          const voters = option.voters ?? [];
+          const shared = authors.length > 1;
+          return (
+            <article
+              className="deal-rcard bluff"
+              key={option.id}
+              data-accepted={voters.includes(viewerId) || undefined}
+            >
+              <div className="deal-rcard-top">
+                <span>
+                  {shared ? "Shared bluff" : "Bluff"} · {who(table, authors, false)}
+                </span>
+                <span>{option.letter}</span>
+              </div>
+              <p className="deal-rcard-text option-text">{option.text}</p>
+              <div className="deal-rcard-foot">
+                <div className="deal-rcard-result">
+                  {voters.length > 0 && <Faces table={table} ids={voters} />}
+                  <p>
+                    {voters.length > 0 ? (
+                      <>
+                        Fooled <b>{who(table, voters)}</b>
+                      </>
+                    ) : (
+                      "Nobody bought it."
+                    )}
+                  </p>
+                </div>
+                {voters.length > 0 && (
+                  <p className="deal-rcard-points">
+                    {shared
+                      ? `+${voters.length} each to ${who(table, authors)}`
+                      : `+${voters.length} to ${who(table, authors)}`}
+                  </p>
+                )}
+                {option.own && <span className="your-vote">Your bluff</span>}
+                {voters.includes(viewerId) && (
+                  <span className="your-vote">
+                    <CheckCheck aria-hidden="true" size={15} /> Your locked vote
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </section>
     </>
   );

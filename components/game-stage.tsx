@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { ArrowRight, ChevronDownIcon, LockKeyholeIcon, PenLine, Check } from "lucide-react";
-import { Reading, Reveal, RoundBook } from "./reveal";
+import { ArrowRight, Check, ChevronDownIcon, LockKeyholeIcon, X } from "lucide-react";
+import { Reading, Reveal, RoundBook, roundReasons } from "./reveal";
 import { Mark, readPick, rememberPick } from "./mark";
 import { sound } from "./table-sound";
 import { Face } from "@/app/avatar";
@@ -45,12 +45,20 @@ function Deal(props: GameStageProps) {
   const [pick, setPick] = useState(() => readPick(key));
   const readingKey = key + ":read";
   const [read, setRead] = useState(() => readPick(readingKey) === "yes");
+  const hintKey = `poppycock:hint:${viewerId}`;
+  const [hintOpen, setHintOpen] = useState(() => readPick(hintKey) !== "dismissed");
   return (
     <RoundPhase
       reading={read}
       setReading={(value) => {
         setRead(value);
         rememberPick(readingKey, value ? "yes" : "");
+      }}
+      hintOpen={hintOpen}
+      onDismissHint={() => {
+        setHintOpen(false);
+        rememberPick(hintKey, "dismissed");
+        sound("touch");
       }}
       key={game.phase}
       {...props}
@@ -75,9 +83,13 @@ function RoundPhase({
   onPick,
   reading,
   setReading,
+  hintOpen,
+  onDismissHint,
 }: GameStageProps & {
   reading: boolean;
   setReading: (value: boolean) => void;
+  hintOpen: boolean;
+  onDismissHint: () => void;
   pick: string;
   onPick: (id: string) => void;
 }) {
@@ -154,7 +166,30 @@ function RoundPhase({
       ? error
       : null;
   const selectedIndex = game.options.findIndex((option) => option.id === selected && !option.own);
-  const viewerSeat = game.players.find((player) => player.playerId === viewerId)?.seatIndex ?? 0;
+  const viewer = game.players.find((player) => player.playerId === viewerId);
+  const viewerSeat = viewer?.seatIndex ?? 0;
+  const reasons = reveal && !narrating ? roundReasons(game, viewerId) : undefined;
+  const promptNumber = String(game.round).padStart(2, "0");
+  const voteTitle =
+    game.phase === "voting"
+      ? game.ownVoteId
+        ? "Vote locked."
+        : exactTruth
+          ? "You wrote the truth."
+          : game.participant
+            ? "Pick the true card."
+            : "Voting is open."
+      : "";
+  const voteHint =
+    game.phase === "voting"
+      ? exactTruth
+        ? "You get 2 points and sit this vote out. Keep it secret until the reveal."
+        : game.ownVoteId
+          ? "Your vote stays private until the cards turn."
+          : game.participant
+            ? "Choose a card, then lock your vote. Find the truth for 2 points."
+            : "You're watching this game. These answers are read-only while the players vote."
+      : "";
 
   const hostUnavailable = !host
     ? "The host has changed. Only the current host can do this."
@@ -238,17 +273,16 @@ function RoundPhase({
       />
     ) : null;
   const question = (
-    <section className="question-block min-w-0 space-y-3" aria-label="This round's question">
-      <div className="question-top">
-        <span
-          className={`bird ${game.phase === "voting" ? "detective" : "writer"}`}
-          aria-hidden="true"
-        />
-        <p className="round-category inline-flex max-w-full [overflow-wrap:anywhere]">
-          {game.prompt.category}
-        </p>
+    <section className="deal-qcard" aria-label="This round's question">
+      <div className="deal-qcard-top">
+        <span>Prompt {promptNumber}</span>
+        <span>{game.prompt.category}</span>
       </div>
-      <h2 className="question-card [overflow-wrap:anywhere]">{game.prompt.question}</h2>
+      <h2 className="deal-qtitle">{game.prompt.question}</h2>
+      <div className="deal-qcard-bottom">
+        <span>{game.playerCount} players</span>
+        <span>No timer</span>
+      </div>
     </section>
   );
   const choiceRows =
@@ -257,36 +291,29 @@ function RoundPhase({
           const choiceId = `${id}-choice-${index}`;
           const locked = game.ownVoteId === option.id;
           const chosen = (game.ownVoteId ?? selected) === option.id;
-          const note = locked
-            ? "Your locked vote"
-            : option.own
-              ? canVote
-                ? "Your answer — you can't vote for it"
-                : "Your answer"
+          const note = option.own
+            ? exactTruth
+              ? "Your answer — you can't vote for it"
+              : canVote
+                ? "Your bluff — you can't vote for it"
+                : "Your bluff"
+            : locked
+              ? "Your locked vote"
               : null;
-          const classes = `option flex min-w-0 items-start gap-3 [overflow-wrap:anywhere] ${
-            chosen
-              ? "border-primary bg-accent text-accent-foreground"
-              : "bg-card text-card-foreground"
-          } ${option.own ? "border-input border-dashed" : ""}`;
+          const classes = "option deal-card";
           const content = (
             <>
-              <span id={`${choiceId}-letter`} className="letter shrink-0 font-bold">
+              <span id={`${choiceId}-letter`} className="deal-letter">
                 <span className="sr-only">Answer </span>
                 {String.fromCharCode(65 + index)}
               </span>
-              <span className="min-w-0 flex-1 space-y-2">
-                <span id={`${choiceId}-text`} className="option-text block">
+              <span className="deal-card-copy">
+                <span id={`${choiceId}-text`} className="option-text deal-card-text">
                   {option.text}
                 </span>
                 {note && (
-                  <span
-                    id={`${choiceId}-note`}
-                    className="flex items-start gap-2 text-sm font-bold"
-                  >
-                    {locked && (
-                      <LockKeyholeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                    )}
+                  <span id={`${choiceId}-note`} className="deal-card-note">
+                    {locked && <LockKeyholeIcon size={13} aria-hidden="true" />}
                     {note}
                   </span>
                 )}
@@ -297,7 +324,7 @@ function RoundPhase({
             <label
               key={option.id}
               htmlFor={choiceId}
-              className={`${classes} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background ${option.own || pending ? "cursor-default" : "cursor-pointer"}`}
+              className={`${classes} ${option.own || pending ? "deal-card-still" : ""}`}
               data-own={option.own || undefined}
               data-selected={chosen || undefined}
             >
@@ -308,7 +335,7 @@ function RoundPhase({
                 disabled={option.own}
                 aria-labelledby={`${choiceId}-letter ${choiceId}-text`}
                 aria-describedby={note ? `${choiceId}-note` : undefined}
-                className="mt-1"
+                className="deal-pin"
               />
             </label>
           ) : (
@@ -316,11 +343,15 @@ function RoundPhase({
               key={option.id}
               className={classes}
               data-own={option.own || undefined}
+              data-selected={chosen || undefined}
               data-accepted={locked || undefined}
               aria-labelledby={`${choiceId}-letter ${choiceId}-text`}
               aria-describedby={note ? `${choiceId}-note` : undefined}
             >
               {content}
+              <span className="deal-pin" aria-hidden="true">
+                {chosen && <Check size={13} strokeWidth={3} />}
+              </span>
             </article>
           );
         })
@@ -328,25 +359,41 @@ function RoundPhase({
 
   return (
     <section
-      className="stage"
+      className="stage deal-stage"
+      data-layout="cards"
       aria-labelledby={headingId}
       data-phase={game.phase}
       data-round={game.round}
     >
-      <header className="round-heading space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p id={`${id}-round`} className="round-marker tabular-nums">
-            Round <strong>{game.round}</strong> of {game.totalRounds}
-            <span className="deals" aria-hidden="true">
-              {Array.from({ length: game.totalRounds }, (_, i) => (
-                <i
-                  key={i}
-                  data-state={i + 1 === game.round ? "now" : i < game.round ? "done" : "next"}
-                />
-              ))}
-            </span>
-          </p>
-          <div className="round-tools">
+      <div className="deal-wrap">
+        <header className="deal-head">
+          <div className="deal-brand">
+            <img
+              className="deal-bird"
+              src="/brand/rooster.webp"
+              width="46"
+              height="46"
+              alt=""
+              draggable={false}
+            />
+            <div>
+              <p className="deal-kicker">A Poppycock table</p>
+              <p className="deal-title">The Deal</p>
+            </div>
+          </div>
+          <div className="deal-round" aria-label={`Round ${game.round} of ${game.totalRounds}`}>
+            <span>Round</span>
+            <b>
+              {game.round}
+              <small>/{game.totalRounds}</small>
+            </b>
+          </div>
+        </header>
+
+        {!narrating && <ScoreRail game={game} viewerId={viewerId} />}
+
+        {!narrating && (game.round > 1 || (unfinished && host && game.participant)) && (
+          <div className="deal-tools">
             {game.round > 1 && (
               <RoundBook roomId={roomId} token={token} game={game} viewerId={viewerId} />
             )}
@@ -380,54 +427,60 @@ function RoundPhase({
               </DropdownMenu>
             )}
           </div>
-        </div>
+        )}
+
         <h1
           ref={heading}
           id={headingId}
           tabIndex={-1}
-          className="screen-title outline-none"
+          className="sr-only"
           aria-describedby={`${id}-round`}
           aria-live="polite"
           aria-atomic="true"
         >
           {phaseTitle}
-          {(game.ownVoteId || (game.phase === "writing" && game.submitted)) && unfinished && (
-            <Check className="receipt-check" aria-hidden="true" />
-          )}
         </h1>
-      </header>
+        <p id={`${id}-round`} className="sr-only">
+          Round {game.round} of {game.totalRounds}
+        </p>
 
-      {unfinished && (
-        <div className="turn">
-          {question}
-          <section
-            className="min-w-0 space-y-4"
-            aria-label={game.phase === "writing" ? "Writing turn" : "Answers"}
-          >
-            {game.phase === "writing" ? (
-              <>
-                {canWrite ? (
-                  <form
-                    id={formId}
-                    className="writing-pad space-y-4"
-                    aria-busy={pending === "submit"}
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void perform("submit");
-                    }}
-                  >
-                    <div className="space-y-2">
-                      <label htmlFor="bluff" className="flex items-center gap-2 font-bold">
-                        <PenLine size={18} aria-hidden="true" />
-                        Your answer
-                      </label>
+        {unfinished && (
+          <div className="deal-stack">
+            {question}
+            {canWrite && game.round === 1 && hintOpen && <NewcomerHint onDismiss={onDismissHint} />}
+            <section
+              className="deal-turn"
+              aria-label={game.phase === "writing" ? "Writing turn" : "Answers"}
+            >
+              {game.phase === "writing" ? (
+                <>
+                  {canWrite ? (
+                    <form
+                      id={formId}
+                      className="deal-write"
+                      aria-busy={pending === "submit"}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void perform("submit");
+                      }}
+                    >
+                      <div className="deal-write-top">
+                        <label htmlFor="bluff" className="deal-write-label">
+                          <span aria-hidden="true">Write your bluff</span>
+                          <span className="sr-only">Your answer</span>
+                        </label>
+                        <span className="deal-chip-in">
+                          {game.submissionCount} of {game.playerCount} in
+                        </span>
+                      </div>
                       <Textarea
                         ref={answer}
                         id="bluff"
                         name="bluff"
+                        className="deal-bluff"
                         value={text}
-                        rows={3}
-                        placeholder="Make it sound true…"
+                        rows={4}
+                        placeholder="Something plausible…"
                         required
                         maxLength={180}
                         readOnly={Boolean(pending)}
@@ -439,192 +492,230 @@ function RoundPhase({
                           if (error?.action === "submit") setError(null);
                         }}
                       />
-                      <p
-                        id={`${id}-answer-count`}
-                        className="supporting-copy text-right tabular-nums"
-                      >
-                        {text.length} / 180 characters
-                      </p>
-                    </div>
-                    <p id={`${id}-answer-hint`} className="supporting-copy">
-                      Earn one point per friend you fool. Submitting locks your answer.
-                    </p>
-                  </form>
-                ) : game.submitted ? (
-                  <div className="writing-pad sealed space-y-4">
-                    <div className="flex items-center gap-3">
-                      <span className="shrink-0" aria-hidden="true">
+                      <div className="deal-write-foot">
+                        <p id={`${id}-answer-hint`} className="supporting-copy">
+                          Submitting locks your answer. Earn one point for each player your bluff
+                          hooks.
+                        </p>
+                        <p
+                          id={`${id}-answer-count`}
+                          className="deal-counter"
+                          aria-label={`${text.length} of 180 characters used`}
+                        >
+                          {text.length} / 180
+                        </p>
+                      </div>
+                    </form>
+                  ) : game.submitted ? (
+                    <div className="deal-receipt sealed">
+                      <div className="deal-receipt-top">
+                        <span className="lock-stamp">
+                          <Check size={12} aria-hidden="true" /> Answer submitted
+                        </span>
+                        <span className="deal-chip-in">
+                          {game.submissionCount} of {game.playerCount} in
+                        </span>
+                      </div>
+                      <div className="deal-receipt-who">
                         <Face playerId={viewerId} seat={viewerSeat} small />
-                      </span>
-                      <p>Your bluff is in. Voting opens when writing ends.</p>
+                        <p>Your answer is locked. Next, find the truth among the bluffs.</p>
+                      </div>
+                      {game.ownText && <blockquote>“{game.ownText}”</blockquote>}
                     </div>
-                    {game.ownText && (
-                      <blockquote className="border-l-2 border-success pl-4 [overflow-wrap:anywhere]">
-                        {game.ownText}
-                      </blockquote>
-                    )}
+                  ) : (
+                    <div className="deal-receipt watching">
+                      <p>You're watching this game. The answers appear when voting opens.</p>
+                    </div>
+                  )}
+                  <p className={game.participant ? "sr-only" : "deal-count"} role="status">
+                    {game.submissionCount} {game.submissionCount === 1 ? "answer" : "answers"}{" "}
+                    submitted.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="deal-vote-head">
+                    <p className="deal-kicker">Round {game.round} · The vote</p>
+                    <h2 className="deal-vote-title">{voteTitle}</h2>
+                    <p id={`${id}-vote-hint`} className="deal-vote-sub">
+                      {voteHint}
+                    </p>
                   </div>
-                ) : (
-                  <p>You're watching this game. The answers will appear when voting opens.</p>
-                )}
-                <p className="supporting-copy tabular-nums" role="status">
-                  {game.submissionCount} {game.submissionCount === 1 ? "answer" : "answers"}{" "}
-                  submitted.
-                </p>
-              </>
-            ) : (
-              <>
-                <p id={`${id}-vote-hint`}>
-                  {exactTruth
-                    ? "Your answer matched the truth. You earned 2 points and don't vote this round."
-                    : game.ownVoteId
-                      ? "Your locked answer is marked below. The truth appears when voting ends."
-                      : game.participant
-                        ? "Choose one answer, then lock your vote."
-                        : "You're watching this game. These answers are read-only while the players vote."}
-                </p>
-                <p className="supporting-copy tabular-nums" role="status">
-                  {game.voteCount} {game.voteCount === 1 ? "vote" : "votes"} locked.
-                </p>
-                {canVote ? (
-                  <RadioGroup
-                    name="vote"
-                    value={selected ?? ""}
-                    readOnly={Boolean(pending)}
-                    required
-                    aria-labelledby={headingId}
-                    aria-describedby={`${id}-vote-hint${visibleError ? ` ${errorId}` : ""}`}
-                    className="gap-3"
-                    onValueChange={(value) => {
-                      if (typeof value !== "string" || pending) return;
-                      if (!game.options.some((option) => option.id === value && !option.own))
-                        return;
-                      sound("pick");
-                      setSelected(value);
-                      if (error?.action === "vote") setError(null);
-                    }}
-                  >
-                    {choiceRows}
-                  </RadioGroup>
-                ) : (
-                  <div className="space-y-3">{choiceRows}</div>
-                )}
-              </>
-            )}
-            {game.phase === "voting" && (
-              <label className="read-choice">
-                <input
-                  type="checkbox"
-                  checked={reading}
-                  onChange={(event) => {
-                    setReading(event.target.checked);
-                    sound("pick");
-                  }}
-                />
-                <span>
-                  <strong>Turn over one vote at a time</strong>
-                  <small>When voting ends, on this screen only.</small>
-                </span>
-              </label>
-            )}
-            {mark}
-          </section>
-        </div>
-      )}
-
-      {narrating && (
-        <section className="first-reading">
-          <p>{game.prompt.question}</p>
-          <Reading
-            options={game.options}
-            table={{ players: game.players, viewerId }}
-            finish={() => {
-              setReading(false);
-              sound("turn");
-            }}
-          />
-        </section>
-      )}
-      {reveal && !narrating && (
-        <>
-          <Reveal game={game} viewerId={viewerId} pick={pick} />
-          <Scoreboard game={game} />
-          {!game.participant && (
-            <p className="supporting-copy">
-              {game.round === game.totalRounds
-                ? "A player will open the final scores when the table is ready."
-                : "A player will start the next round when the table is ready."}
-            </p>
-          )}
-        </>
-      )}
-
-      {game.phase === "finished" && <Scoreboard game={game} final />}
-      {game.phase === "abandoned" && (
-        <p>
-          This game ended before all six rounds were completed. You can start another game at the
-          table.
-        </p>
-      )}
-
-      {visibleError && !confirmOpen && !primaryAction && (
-        <ErrorNotice id={errorId} message={visibleError.message} />
-      )}
-      {primaryAction && (
-        <div className="action-dock space-y-3" aria-busy={Boolean(pending)}>
-          {visibleError && !confirmOpen && (
-            <ErrorNotice id={errorId} message={visibleError.message} />
-          )}
-          {actionStatus && (
-            <p className="supporting-copy" role="status">
-              {actionStatus}
-            </p>
-          )}
-          {primaryAction === "advance" && !game.canAdvance && (
-            <p className="supporting-copy">This game can no longer advance.</p>
-          )}
-          <div className="dock-line">
-            {canVote ? (
-              <p id={`${id}-selection`} className="supporting-copy" role="status">
-                {selectedIndex < 0
-                  ? "No answer selected."
-                  : `Answer ${String.fromCharCode(65 + selectedIndex)} selected, not locked.`}
-              </p>
-            ) : (
-              <span />
-            )}
-            <div className="flex flex-col gap-3 sm:flex-row">
-              {readyToContinue && primaryAction !== "advance" && (
-                <Button
-                  variant="outline"
-                  disabled={Boolean(pending) || !online}
-                  onClick={() => void perform("advance")}
-                >
-                  {pending === "advance" && <BusyIcon />}
-                  {continueLabel}
-                </Button>
+                  {exactTruth && (
+                    <div className="deal-receipt">
+                      <div className="deal-receipt-top">
+                        <span className="lock-stamp">Truth written</span>
+                      </div>
+                      <blockquote>“{game.ownText}”</blockquote>
+                    </div>
+                  )}
+                  {game.ownVoteId && (
+                    <div className="deal-receipt">
+                      <div className="deal-receipt-top">
+                        <span className="lock-stamp">
+                          <LockKeyholeIcon size={12} aria-hidden="true" /> Vote locked
+                        </span>
+                      </div>
+                      <blockquote>
+                        “{game.options.find((option) => option.id === game.ownVoteId)?.text ?? ""}”
+                      </blockquote>
+                      <small>When voting ends, everyone sees who picked what.</small>
+                    </div>
+                  )}
+                  <p className="deal-count" role="status">
+                    {game.voteCount} {game.voteCount === 1 ? "vote" : "votes"} locked.
+                  </p>
+                  <label className="read-choice deal-read-choice">
+                    <input
+                      type="checkbox"
+                      checked={reading}
+                      onChange={(event) => {
+                        setReading(event.target.checked);
+                        sound("pick");
+                      }}
+                    />
+                    <span>
+                      <strong>Turn over one vote at a time</strong>
+                      <small>Read them aloud when voting ends. Only this screen changes.</small>
+                    </span>
+                  </label>
+                  {canVote ? (
+                    <RadioGroup
+                      name="vote"
+                      value={selected ?? ""}
+                      readOnly={Boolean(pending)}
+                      required
+                      aria-labelledby={headingId}
+                      aria-describedby={`${id}-vote-hint${visibleError ? ` ${errorId}` : ""}`}
+                      className="deal-hand"
+                      onValueChange={(value) => {
+                        if (typeof value !== "string" || pending) return;
+                        if (!game.options.some((option) => option.id === value && !option.own))
+                          return;
+                        sound("pick");
+                        setSelected(value);
+                        if (error?.action === "vote") setError(null);
+                      }}
+                    >
+                      {choiceRows}
+                    </RadioGroup>
+                  ) : (
+                    <div className="deal-hand">{choiceRows}</div>
+                  )}
+                </>
               )}
-              <Button
-                type={canWrite ? "submit" : "button"}
-                form={canWrite ? formId : undefined}
-                disabled={
-                  Boolean(pending) ||
-                  !online ||
-                  (canVote && selectedIndex < 0) ||
-                  (primaryAction === "advance" && !game.canAdvance)
-                }
-                aria-describedby={canVote ? `${id}-vote-hint ${id}-selection` : undefined}
-                onClick={canWrite ? undefined : () => void perform(primaryAction)}
-              >
-                {pending === primaryAction && <BusyIcon />}
-                {primaryAction === "vote" && !pending && <LockKeyholeIcon aria-hidden="true" />}
-                {primaryLabel}
-                {primaryAction !== "vote" && !pending && <ArrowRight aria-hidden="true" />}
-              </Button>
+            </section>
+            {mark && <div className="deal-mark-panel">{mark}</div>}
+          </div>
+        )}
+
+        {narrating && (
+          <section className="first-reading deal-reading">
+            <p>{game.prompt.question}</p>
+            <p className="deal-narrate">Read the votes aloud. Only your screen changes.</p>
+            <Reading
+              options={game.options}
+              table={{ players: game.players, viewerId }}
+              finish={() => {
+                setReading(false);
+                sound("turn");
+              }}
+            />
+          </section>
+        )}
+        {reveal && !narrating && (
+          <>
+            <Reveal game={game} viewerId={viewerId} pick={pick} />
+            <Scoreboard game={game} reasons={reasons} viewerId={viewerId} />
+            {!game.participant && (
+              <p className="supporting-copy deal-watch-note">
+                {game.round === game.totalRounds
+                  ? "A player will open the final scores when the table is ready."
+                  : "A player will start the next round when the table is ready."}
+              </p>
+            )}
+          </>
+        )}
+
+        {game.phase === "finished" && <Scoreboard game={game} final />}
+        {game.phase === "abandoned" && (
+          <div className="deal-receipt watching">
+            <p>
+              This game ended before all six rounds were completed. You can start another game at
+              the table.
+            </p>
+          </div>
+        )}
+
+        {visibleError && !confirmOpen && !primaryAction && (
+          <ErrorNotice id={errorId} message={visibleError.message} />
+        )}
+        {primaryAction && (
+          <div
+            className="action-dock deal-dock space-y-3"
+            data-ready={(canVote && selectedIndex >= 0) || (canWrite && !!text.trim()) || undefined}
+            aria-busy={Boolean(pending)}
+          >
+            {visibleError && !confirmOpen && (
+              <ErrorNotice id={errorId} message={visibleError.message} />
+            )}
+            {actionStatus && (
+              <p className="supporting-copy deal-dock-status" role="status">
+                {actionStatus}
+              </p>
+            )}
+            {primaryAction === "advance" && !game.canAdvance && (
+              <p className="supporting-copy">This game can no longer advance.</p>
+            )}
+            {reveal && game.participant && (
+              <p className="deal-next-note">
+                {game.round === game.totalRounds
+                  ? "When everyone’s ready, any player can show the final scores."
+                  : "When everyone’s ready, any player can deal the next round."}
+              </p>
+            )}
+            <div className="deal-dock-line">
+              {canVote && (
+                <p id={`${id}-selection`} className="supporting-copy" role="status">
+                  {selectedIndex < 0
+                    ? "No answer selected."
+                    : `Answer ${String.fromCharCode(65 + selectedIndex)} selected, not locked.`}
+                </p>
+              )}
+              <div className="deal-dock-buttons">
+                {readyToContinue && primaryAction !== "advance" && (
+                  <Button
+                    variant="outline"
+                    disabled={Boolean(pending) || !online}
+                    onClick={() => void perform("advance")}
+                  >
+                    {pending === "advance" && <BusyIcon />}
+                    {continueLabel}
+                  </Button>
+                )}
+                <Button
+                  type={canWrite ? "submit" : "button"}
+                  form={canWrite ? formId : undefined}
+                  className="deal-submit-btn"
+                  disabled={
+                    Boolean(pending) ||
+                    !online ||
+                    (canVote && selectedIndex < 0) ||
+                    (primaryAction === "advance" && !game.canAdvance)
+                  }
+                  aria-describedby={canVote ? `${id}-vote-hint ${id}-selection` : undefined}
+                  onClick={canWrite ? undefined : () => void perform(primaryAction)}
+                >
+                  {pending === primaryAction && <BusyIcon />}
+                  {primaryAction === "vote" && !pending && <LockKeyholeIcon aria-hidden="true" />}
+                  {primaryLabel}
+                  {primaryAction !== "vote" && !pending && <ArrowRight aria-hidden="true" />}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {unfinished && (
         <ConfirmDialog
@@ -650,5 +741,60 @@ function RoundPhase({
         />
       )}
     </section>
+  );
+}
+
+function ScoreRail({ game, viewerId }: { game: GameView; viewerId: string }) {
+  return (
+    <div className="deal-chips" tabIndex={0} role="group" aria-label="Table totals">
+      {game.players.map((player) => (
+        <div
+          className="deal-chip"
+          key={player.playerId}
+          data-you={player.playerId === viewerId || undefined}
+        >
+          <Face small playerId={player.playerId} seat={player.seatIndex} />
+          <span className="deal-chip-copy">
+            <b>
+              {player.name}
+              {player.playerId === viewerId && <span className="deal-chip-you">you</span>}
+            </b>
+            <small>
+              {player.score} {player.score === 1 ? "pt" : "pts"}
+            </small>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NewcomerHint({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <aside className="deal-hint" aria-label="How a round works">
+      <button
+        type="button"
+        className="deal-hint-x"
+        aria-label="Dismiss instructions"
+        onClick={onDismiss}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+      <p className="deal-hint-kicker">New at the table?</p>
+      <ol>
+        <li>
+          <b>Write a bluff.</b> Make it sound real.
+        </li>
+        <li>
+          <b>Find the truth.</b> +2 for the right vote.
+        </li>
+        <li>
+          <b>Fool a friend.</b> +1 for each person you fool.
+        </li>
+      </ol>
+      <button type="button" className="deal-hint-ok" onClick={onDismiss}>
+        Got it
+      </button>
+    </aside>
   );
 }
