@@ -6,14 +6,18 @@ import type { GameView } from "@/lib/game-types";
 import { Button } from "./ui/button";
 
 const preference = "poppycock:sound";
+const QUEUE_WINDOW_MS = 500;
 const listeners = new Set<() => void>();
 let muted = false;
 let ctx: AudioContext | undefined;
 let output: GainNode | undefined;
 let paper: AudioBuffer | undefined;
+let pendingCue: { cue: Cue; at: number } | undefined;
+let resuming = false;
 
 function setMuted(value: boolean) {
   muted = value;
+  if (muted) pendingCue = undefined;
   if (ctx && output) output.gain.setTargetAtTime(muted ? 0 : 0.46, ctx.currentTime, 0.005);
   listeners.forEach((fn) => fn());
 }
@@ -22,6 +26,33 @@ function subscribe(fn: () => void) {
   return () => {
     listeners.delete(fn);
   };
+}
+
+function resumeAndFlush() {
+  if (!ctx || muted || resuming || ctx.state === "running") return;
+  const engine = ctx;
+  resuming = true;
+  void engine
+    .resume()
+    .then(() => {
+      resuming = false;
+      const queued = pendingCue;
+      pendingCue = undefined;
+      if (
+        queued &&
+        !muted &&
+        !document.hidden &&
+        ctx === engine &&
+        engine.state === "running" &&
+        Date.now() - queued.at <= QUEUE_WINDOW_MS
+      ) {
+        play(queued.cue);
+      }
+    })
+    .catch(() => {
+      resuming = false;
+      pendingCue = undefined;
+    });
 }
 
 // Create the instrument only in response to a user gesture. No downloads,
@@ -39,7 +70,7 @@ function unlock() {
       for (let i = 0; i < samples.length; i++) samples[i] = 2 * Math.random() - 1;
       ctx = engine;
     }
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    if (ctx.state !== "running") resumeAndFlush();
   } catch {
     /* The visual feedback is complete without audio. */
   }
@@ -49,6 +80,16 @@ type Cue = "touch" | "pick" | "deal" | "seal" | "reveal" | "win" | "turn";
 
 export function sound(cue: Cue) {
   if (!ctx || !output || !paper || muted || document.hidden) return;
+  if (ctx.state !== "running") {
+    pendingCue = { cue, at: Date.now() };
+    resumeAndFlush();
+    return;
+  }
+  play(cue);
+}
+
+function play(cue: Cue) {
+  if (!ctx || !output || !paper || muted || document.hidden || ctx.state !== "running") return;
   const engine = ctx,
     bus = output,
     stock = paper;

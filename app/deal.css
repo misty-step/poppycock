@@ -203,8 +203,8 @@ body:has(.deal-stage) .site-footer {
   display: none;
 }
 .deal-stage .deal-tools button {
-  min-height: 40px;
-  padding: 7px 11px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--deal-line);
   border-radius: 999px;
   background: transparent;
@@ -301,9 +301,10 @@ body:has(.deal-stage) .site-footer {
   font-weight: 700;
 }
 .deal-hint-ok {
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   margin-top: 2px;
-  padding: 7px 2px;
+  padding: 8px 4px;
   border: 0;
   background: transparent;
   color: var(--deal-gold-ink);
@@ -859,9 +860,13 @@ label.option.deal-card:not([data-own]):active {
 .deal-stage .deal-rcard .citation a {
   color: #8e2413;
 }
+.deal-stage .deal-rcard .citation a {
+  display: inline-block;
+  padding-block: 10px;
+}
 .deal-stage .deal-rcard .citation summary {
-  min-height: 40px;
-  padding-block: 9px;
+  min-height: 44px;
+  padding-block: 11px;
 }
 .deal-rcard-foot {
   display: grid;
@@ -933,6 +938,10 @@ label.option.deal-card:not([data-own]):active {
   margin-top: 10px;
 }
 .deal-recap-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   padding-block: 11px;
   color: var(--deal-gold-ink);
   font-weight: 600;
@@ -953,7 +962,7 @@ label.option.deal-card:not([data-own]):active {
   text-transform: uppercase;
 }
 .deal-stage .deal-recap button {
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--deal-line);
   border-radius: 999px;
@@ -1219,6 +1228,44 @@ label.option.deal-card:not([data-own]):active {
   background: #ffddd5;
   color: #8e2413;
   font-size: 0.82rem;
+}
+
+@media (max-width: 520px) {
+  .deal-chips {
+    margin: 8px -16px 8px;
+  }
+  .deal-tools {
+    margin-bottom: 8px;
+  }
+  .deal-qcard {
+    margin-bottom: 10px;
+    padding: 12px 13px;
+  }
+  .deal-receipt {
+    margin-bottom: 10px;
+    padding: 12px;
+  }
+  .deal-stage .deal-payoff {
+    margin-bottom: 10px;
+  }
+  .deal-stage .deal-verdict {
+    padding: 12px;
+  }
+  .deal-recap {
+    margin: 14px 0 10px;
+  }
+  .deal-recap-actions {
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+  .deal-reveal-cards {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .deal-stage .deal-scoreboard {
+    margin-top: 12px;
+    padding: 10px;
+  }
 }
 
 @media (max-width: 359px) {

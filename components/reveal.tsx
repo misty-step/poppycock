@@ -514,6 +514,9 @@ export function Reveal({
             {me && chosen && !chosen.truth && (
               <p className="deal-verdict-line">You picked “{chosen.text}”.</p>
             )}
+            {me && !own && !chosen && bluffs.length === 0 && (
+              <p className="deal-verdict-line">No bluffs were submitted, so voting was skipped.</p>
+            )}
             {me && own && !own.truth && (
               <>
                 <blockquote className="my-bluff">“{own.text}”</blockquote>
@@ -634,6 +637,8 @@ export function Reveal({
                     Found by <b>{who(table, truthVoters)}</b> · +2
                     {truthVoters.length > 1 && " each"}
                   </>
+                ) : bluffs.length === 0 ? (
+                  "Voting skipped — no bluffs submitted."
                 ) : (
                   "No votes for the truth."
                 )}
