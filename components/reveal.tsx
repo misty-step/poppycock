@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -12,12 +12,14 @@ import {
   RotateCcw,
   Crosshair,
   CheckCheck,
+  Share2,
 } from "lucide-react";
 import { Face } from "@/app/avatar";
 import type { GameOption, GamePlayer, GameView } from "@/lib/game-types";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
 import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { sound } from "./table-sound";
 
@@ -106,6 +108,30 @@ function sharedPayoff(game: GameView, table: Table) {
     parts.push(`${who(table, option.authors, false)} fooled ${who(table, option.voters, false)}.`);
   }
   return parts.join(" ");
+}
+
+export function roundShareText(game: GameView) {
+  const table = { players: game.players, viewerId: "" };
+  const summary = sharedPayoff(game, table);
+  const sorted = [...game.players].sort((a, b) => b.score - a.score || a.seatIndex - b.seatIndex);
+  const lines = [`Poppycock · Round ${game.round} of ${game.totalRounds}`];
+  const question = game.prompt.question.trim();
+  if (question) lines.push(`“${question}”`);
+  const truth = game.truth?.trim();
+  if (truth) lines.push(`Truth: ${truth}`);
+  if (summary) lines.push(summary);
+  if (sorted.length) {
+    lines.push(
+      `Scores: ${sorted
+        .map((player) =>
+          player.roundPoints > 0
+            ? `${player.name} ${player.score} (+${player.roundPoints})`
+            : `${player.name} ${player.score}`,
+        )
+        .join(", ")}`,
+    );
+  }
+  return lines.join("\n");
 }
 
 function Highlights({ best, table }: { best: ReturnType<typeof bestBluffs>; table: Table }) {
@@ -385,6 +411,86 @@ export function Reveal({
     .filter((option) => !option.truth)
     .sort((a, b) => (b.voters?.length ?? 0) - (a.voters?.length ?? 0));
   const summary = sharedPayoff(game, table);
+  const shareText = roundShareText(game);
+  const shareId = useId();
+  const shareBox = useRef<HTMLTextAreaElement>(null);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [shareState, setShareState] = useState<"idle" | "shared" | "copied" | "manual">("idle");
+
+  useEffect(() => {
+    if (shareState !== "manual") return;
+    shareBox.current?.focus();
+    shareBox.current?.select();
+  }, [shareState]);
+
+  useEffect(() => {
+    setShareState("idle");
+    if (resetTimer.current) {
+      clearTimeout(resetTimer.current);
+      resetTimer.current = null;
+    }
+    return () => {
+      if (resetTimer.current) {
+        clearTimeout(resetTimer.current);
+        resetTimer.current = null;
+      }
+    };
+  }, [game.gameId, game.round]);
+
+  function finishShare(next: "shared" | "copied") {
+    setShareState(next);
+    sound("turn");
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => {
+      setShareState("idle");
+      resetTimer.current = null;
+    }, 3500);
+  }
+
+  async function shareResult() {
+    const payload = {
+      title: `Poppycock · Round ${game.round} of ${game.totalRounds}`,
+      text: shareText,
+    };
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      (typeof navigator.canShare !== "function" || navigator.canShare(payload))
+    ) {
+      try {
+        await navigator.share(payload);
+        finishShare("shared");
+        return;
+      } catch (error) {
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "name" in error &&
+          error.name === "AbortError"
+        ) {
+          return;
+        }
+      }
+    }
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(shareText);
+      finishShare("copied");
+    } catch {
+      if (resetTimer.current) {
+        clearTimeout(resetTimer.current);
+        resetTimer.current = null;
+      }
+      if (shareState === "manual") {
+        shareBox.current?.focus();
+        shareBox.current?.select();
+      } else {
+        setShareState("manual");
+      }
+    }
+  }
 
   return (
     <>
@@ -456,8 +562,48 @@ export function Reveal({
         <p className="deal-shared">{summary}</p>
         <div className="deal-recap-actions">
           <Replay table={table} options={game.options} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-done={shareState === "shared" || shareState === "copied" || undefined}
+            onClick={() => void shareResult()}
+          >
+            {shareState === "shared" || shareState === "copied" ? (
+              <Check aria-hidden="true" />
+            ) : (
+              <Share2 aria-hidden="true" />
+            )}
+            {shareState === "shared"
+              ? "Result shared"
+              : shareState === "copied"
+                ? "Result copied"
+                : "Share result"}
+          </Button>
           <a href="#round-scores">See points</a>
         </div>
+        <p className="sr-only" role="status">
+          {shareState === "shared"
+            ? "Round result shared."
+            : shareState === "copied"
+              ? "Round result copied."
+              : shareState === "manual"
+                ? "Select and copy the round result below."
+                : ""}
+        </p>
+        {shareState === "manual" && (
+          <div className="deal-share-fallback">
+            <label htmlFor={shareId}>Copy this round result</label>
+            <Textarea
+              ref={shareBox}
+              id={shareId}
+              value={shareText}
+              rows={4}
+              readOnly
+              onFocus={(event) => event.target.select()}
+            />
+          </div>
+        )}
       </section>
 
       <section className="deal-reveal-cards" aria-label="Every answer, face up">

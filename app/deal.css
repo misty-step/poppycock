@@ -929,7 +929,7 @@ label.option.deal-card:not([data-own]):active {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 10px 14px;
   margin-top: 10px;
 }
 .deal-recap-actions a {
@@ -962,6 +962,15 @@ label.option.deal-card:not([data-own]):active {
   box-shadow: none;
   font-size: 0.78rem;
 }
+.deal-stage .deal-recap button[data-done] {
+  border-color: var(--deal-gold);
+  color: var(--deal-gold-ink);
+}
+.deal-stage .deal-recap button:focus-visible,
+.deal-recap-actions a:focus-visible {
+  outline: 3px solid var(--deal-focus);
+  outline-offset: 2px;
+}
 @media (hover: hover) {
   .deal-stage .deal-recap button:enabled:hover:not(:active) {
     transform: none;
@@ -969,6 +978,39 @@ label.option.deal-card:not([data-own]):active {
     background: var(--deal-paper);
     color: var(--deal-card-ink);
   }
+  .deal-stage .deal-recap button[data-done]:enabled:hover:not(:active) {
+    color: var(--deal-card-ink);
+  }
+}
+.deal-share-fallback {
+  margin-top: 12px;
+  padding: 12px;
+  border: 2px solid var(--deal-edge);
+  border-radius: 12px;
+  background: var(--deal-paper);
+  color: var(--deal-card-ink);
+  box-shadow: 4px 4px 0 var(--deal-shadow);
+}
+.deal-share-fallback label {
+  display: block;
+  margin-bottom: 6px;
+  font: 700 0.72rem/1.2 var(--mb-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5410;
+}
+.deal-stage .deal-share-fallback [data-slot="textarea"] {
+  min-height: 6.5rem;
+  border: 1.5px solid rgba(23, 27, 31, 0.28);
+  border-radius: 8px;
+  background: rgba(23, 27, 31, 0.04);
+  color: var(--deal-card-ink);
+  font: 500 1rem/1.45 var(--mb-sans);
+  resize: vertical;
+}
+.deal-stage .deal-share-fallback [data-slot="textarea"]:focus-visible {
+  outline: 3px solid #7a5410;
+  outline-offset: 2px;
 }
 
 .deal-stage .deal-scoreboard {
@@ -1313,6 +1355,7 @@ label.option.deal-card:not([data-own]):active {
   .deal-verdict,
   .deal-rcard,
   .deal-stage .option.deal-card,
+  .deal-share-fallback,
   .deal-scoreboard {
     border: 1px solid CanvasText;
     box-shadow: none;
