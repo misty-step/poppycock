@@ -95,13 +95,11 @@ function sharedPayoff(game: GameView, table: Table) {
   if (truth) {
     const authors = truth.authors ?? [];
     const voters = truth.voters ?? [];
-    if (authors.length && voters.length)
-      parts.push(
-        `${who(table, authors, false)} wrote the truth. ${who(table, voters, false)} found it.`,
-      );
-    else if (authors.length) parts.push(`${who(table, authors, false)} wrote the truth.`);
-    else if (voters.length) parts.push(`${who(table, voters, false)} found the truth.`);
-    else parts.push("Nobody found the truth.");
+    if (authors.length) parts.push(`${who(table, authors, false)} wrote the truth.`);
+    if (voters.length)
+      parts.push(`${who(table, voters, false)} found ${authors.length ? "it" : "the truth"}.`);
+    else if (game.options.length === 1) parts.push("No bluffs, so voting was skipped.");
+    else if (!authors.length) parts.push("Nobody found the truth.");
   }
   for (const option of game.options) {
     if (option.truth || !option.voters?.length) continue;

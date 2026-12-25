@@ -99,7 +99,7 @@ describe("roundShareText", () => {
     expect(text).not.toContain("Called it");
   });
 
-  it("credits shared bluffs, truth authors, and skipped rounds cleanly", () => {
+  it("credits shared bluffs and truth authors", () => {
     const sharedGame = makeRevealGame({
       round: 2,
       players: [
@@ -129,9 +129,17 @@ describe("roundShareText", () => {
     expect(roundShareText(sharedGame)).toContain(
       "Bea wrote the truth. Ada found it. Bea and Cy fooled Ada.",
     );
+  });
 
+  it("explains skipped voting and keeps credit for exact answers", () => {
     const skippedGame = makeRevealGame({
       round: 3,
+      submitted: false,
+      voted: false,
+      submissionCount: 0,
+      voteCount: 0,
+      ownText: undefined,
+      ownVoteId: undefined,
       players: [
         { playerId: "p-ada", name: "Ada", seatIndex: 0, score: 3, roundPoints: 0 },
         { playerId: "p-bea", name: "Bea", seatIndex: 1, score: 1, roundPoints: 0 },
@@ -147,8 +155,29 @@ describe("roundShareText", () => {
         },
       ],
     });
-    expect(roundShareText(skippedGame)).toContain("Nobody found the truth.");
-    expect(roundShareText(skippedGame)).toContain("Scores: Ada 3, Bea 1");
+    const text = roundShareText(skippedGame);
+    expect(text).toContain("No bluffs, so voting was skipped.");
+    expect(text).not.toContain("Nobody found the truth.");
+    expect(text).toContain("Scores: Ada 3, Bea 1");
+
+    const exactOnly = {
+      ...skippedGame,
+      submissionCount: 1,
+      options: [{ ...skippedGame.options[0], authors: ["p-bea"] }],
+    };
+    expect(roundShareText(exactOnly)).toContain(
+      "Bea wrote the truth. No bluffs, so voting was skipped.",
+    );
+  });
+
+  it("still reports a missed truth when players voted for bluffs", () => {
+    const game = makeRevealGame();
+    const options = game.options.map((option) =>
+      option.truth ? { ...option, voters: [] } : option,
+    );
+    expect(roundShareText({ ...game, options })).toContain(
+      "Nobody found the truth. Ada fooled Bea.",
+    );
   });
 });
 
@@ -274,6 +303,8 @@ describe("Reveal Share result action", () => {
       truth: "Planetary geologist Eugene Shoemaker, carried aboard NASA's Lunar Prospector.",
     });
     render(createElement(Reveal, { game: skipped, viewerId: "p-ada", pick: "" }));
+    expect(screen.getByText("No bluffs, so voting was skipped.")).toBeTruthy();
+    expect(screen.queryByText("Nobody found the truth.")).toBeNull();
     expect(screen.getByText("No bluffs were submitted, so voting was skipped.")).toBeTruthy();
     expect(screen.getByText("Voting skipped — no bluffs submitted.")).toBeTruthy();
     expect(
