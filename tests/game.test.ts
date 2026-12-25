@@ -345,6 +345,11 @@ describe("authoritative Poppycock rounds", () => {
       host.mutation(api.game.submit, { gameId, round: 1, text: "A dancing teapot" }),
     ).rejects.toThrow("STALE_ROUND");
     expect((await gameView(host, room.roomId)).round).toBe(2);
+    await clients[1]!.mutation(api.game.submit, {
+      gameId,
+      round: 2,
+      text: "A velvet barometer",
+    });
     await host.mutation(api.game.advance, { gameId, round: 2, phase: "writing" });
     await expect(
       host.mutation(api.game.vote, { gameId, round: 2, optionId: truth }),
@@ -549,6 +554,119 @@ describe("authoritative Poppycock rounds", () => {
     expect(await t.run((ctx) => ctx.db.query("players").collect())).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("playerAvatars").collect())).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("cards").collect())).toEqual(before);
+  });
+
+  it("skips voting directly to reveal when a host ends writing with zero bluffs", async () => {
+    const { t, clients, host, room, gameId } = await fixture();
+    // Round 1: zero submissions at all -> skip straight to reveal with 0 points.
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "writing" });
+    // Idempotent retry must not consume the reveal phase.
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "writing" });
+    const skippedReveal = await gameView(host, room.roomId);
+    expect(skippedReveal).toMatchObject({
+      round: 1,
+      phase: "reveal",
+      submissionCount: 0,
+      voteCount: 0,
+    });
+    expect(skippedReveal.options).toHaveLength(1);
+    expect(skippedReveal.options[0]?.truth).toBe(true);
+    expect(skippedReveal.players.map((player) => player.score)).toEqual([0, 0, 0]);
+    expect(skippedReveal.players.map((player) => player.roundPoints)).toEqual([0, 0, 0]);
+    const truthR1 = await optionId(t, gameId, (option) => option.truth, 1);
+    await expect(
+      clients[1]!.mutation(api.game.vote, { gameId, round: 1, optionId: truthR1 }),
+    ).rejects.toThrow("WRONG_PHASE");
+
+    // Round 2: only an exact-truth submission (0 bluffs, 2 unsubmitted players).
+    // Skipping writing must NOT open a 1-card voting ballot that hands out free +2 votes.
+    await host.mutation(api.game.advance, { gameId, round: 1, phase: "reveal" });
+    const round2 = await privateRound(t, gameId, 2);
+    await clients[1]!.mutation(api.game.submit, { gameId, round: 2, text: round2.answer });
+    await host.mutation(api.game.advance, { gameId, round: 2, phase: "writing" });
+    const exactOnlyReveal = await gameView(host, room.roomId);
+    expect(exactOnlyReveal).toMatchObject({
+      round: 2,
+      phase: "reveal",
+      submissionCount: 1,
+      voteCount: 0,
+    });
+    expect(exactOnlyReveal.options).toHaveLength(1);
+    expect(exactOnlyReveal.players.map((player) => player.score)).toEqual([0, 2, 0]);
+    expect(exactOnlyReveal.players.map((player) => player.roundPoints)).toEqual([0, 2, 0]);
+    const truthR2 = await optionId(t, gameId, (option) => option.truth, 2);
+    await expect(
+      host.mutation(api.game.vote, { gameId, round: 2, optionId: truthR2 }),
+    ).rejects.toThrow("WRONG_PHASE");
+  });
+
+  it("keeps normalized lowercase during voting while preserving original casing and acronyms on reveal and recap", async () => {
+    const { t, clients, host, room, gameId } = await fixture(4);
+    const round = await privateRound(t, gameId, 1);
+    // Player 0 submits lowercase duplicate; Player 1 submits acronym-cased duplicate.
+    await host.mutation(api.game.submit, {
+      gameId,
+      round: 1,
+      text: "a nasa probe from wwii",
+    });
+    await clients[1]!.mutation(api.game.submit, {
+      gameId,
+      round: 1,
+      text: "A NASA probe from WWII!",
+    });
+    await clients[2]!.mutation(api.game.submit, {
+      gameId,
+      round: 1,
+      text: "An MP from London",
+    });
+    await clients[3]!.mutation(api.game.submit, {
+      gameId,
+      round: 1,
+      text: "HMS Dreadnought's brass kettle",
+    });
+
+    // Blind voting: every option is lowercase normalized so casing never gives away the truth.
+    const voting = await gameView(host, room.roomId);
+    expect(voting.phase).toBe("voting");
+    expect(voting.options.map((option) => option.text).sort()).toEqual(
+      [
+        normalizeAnswer(round.answer),
+        "a nasa probe from wwii",
+        "an mp from london",
+        "hms dreadnought's brass kettle",
+      ].sort(),
+    );
+
+    const truth = await optionId(t, gameId, (option) => option.truth);
+    for (const client of clients) {
+      await client.mutation(api.game.vote, { gameId, round: 1, optionId: truth });
+    }
+
+    // Reveal: original casing, acronyms, proper nouns, and canonical truth answer are preserved.
+    const reveal = await gameView(host, room.roomId);
+    expect(reveal.phase).toBe("reveal");
+    expect(reveal.truth).toBe(round.answer);
+    expect(reveal.options.map((option) => option.text).sort()).toEqual(
+      [
+        round.answer,
+        "A NASA probe from WWII!",
+        "An MP from London",
+        "HMS Dreadnought's brass kettle",
+      ].sort(),
+    );
+
+    // Recap: preserves original casing & acronyms for both truth and bluffs.
+    const recap = await host.query(api.game.recap, { roomId: room.roomId });
+    expect(recap).toHaveLength(1);
+    expect(recap[0]!.truth).toBe(round.answer);
+    expect(recap[0]!.options.map((option) => option.text).sort()).toEqual(
+      [
+        round.answer,
+        "A NASA probe from WWII!",
+        "An MP from London",
+        "HMS Dreadnought's brass kettle",
+      ].sort(),
+    );
   });
 });
 

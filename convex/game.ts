@@ -252,8 +252,16 @@ async function openVoting(ctx: MutationCtx, game: Game, now: number): Promise<vo
   });
   for (const submission of submissions) {
     const existing = choices.get(submission.normalized);
-    if (existing) existing.authorIds.push(submission.playerId);
-    else
+    if (existing) {
+      existing.authorIds.push(submission.playerId);
+      if (
+        !existing.truth &&
+        existing.text === existing.text.toLowerCase() &&
+        submission.text !== submission.text.toLowerCase()
+      ) {
+        existing.text = submission.text;
+      }
+    } else
       choices.set(submission.normalized, {
         text: submission.text,
         normalized: submission.normalized,
@@ -269,7 +277,9 @@ async function openVoting(ctx: MutationCtx, game: Game, now: number): Promise<vo
   await ctx.db.patch(game._id, { phase: "voting" });
   const voting = await ctx.db.get(game._id);
   if (!voting) fail("GAME_DATA_INVALID");
-  if (await everyoneDone(ctx, voting)) await revealRound(ctx, voting, now);
+  // Never open a 1-card voting ballot when zero player bluffs exist (0 submissions
+  // or all submissions matched the exact truth): skip straight to reveal.
+  if (choices.size <= 1 || (await everyoneDone(ctx, voting))) await revealRound(ctx, voting, now);
 }
 
 export const view = query({
@@ -321,7 +331,7 @@ export const view = query({
       prompt: { category: round.category, question: round.question },
       options: options.map((option) => ({
         id: option._id,
-        text: option.normalized,
+        text: revealed ? option.text : option.normalized,
         own: option.authorIds.includes(actor.playerId),
         ...(revealed
           ? {
@@ -602,7 +612,7 @@ export const recap = query({
           source: card.source,
           options: options.map((option) => ({
             id: option._id,
-            text: option.normalized,
+            text: option.text,
             truth: option.truth,
             authors: option.authorIds,
             voters: votes

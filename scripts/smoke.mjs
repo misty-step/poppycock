@@ -456,9 +456,9 @@ try {
     expect(reveal.players.map((p) => p.roundPoints)).toEqual(round === 2 ? [3, 3, 0] : [3, 1, 0]);
     expect(reveal.options.find((option) => option.truth).authors).toEqual([]);
     if (round === 2)
-      expect(
-        reveal.options.find((option) => option.text === optionText(bluffs.Ada)).authors.sort(),
-      ).toEqual([initialIds.Ada, initialIds.Bea].sort());
+      expect(reveal.options.find((option) => option.text === bluffs.Ada).authors.sort()).toEqual(
+        [initialIds.Ada, initialIds.Bea].sort(),
+      );
     report.rounds.push({
       round,
       question: reveal.prompt.question,

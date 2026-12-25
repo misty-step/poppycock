@@ -725,13 +725,27 @@ function RoundPhase({
             setConfirmOpen(open);
             if (!open) setError(null);
           }}
-          title={game.phase === "writing" ? "End writing for everyone?" : "Reveal answers now?"}
+          title={
+            game.phase === "writing"
+              ? game.submissionCount === 0
+                ? "End writing with no answers?"
+                : "End writing for everyone?"
+              : "Reveal answers now?"
+          }
           description={
             game.phase === "writing"
-              ? "Open voting with the answers already submitted. Anyone still writing won't be able to submit an answer this round."
+              ? game.submissionCount === 0
+                ? "No answers have been submitted yet. Ending writing now will skip voting and reveal the truth with no points awarded."
+                : "Open voting with the answers already submitted. Anyone still writing won't be able to submit an answer this round."
               : "Show the truth and score the locked votes. Anyone still choosing won't be able to vote this round."
           }
-          confirmLabel={game.phase === "writing" ? "End writing" : "Reveal answers"}
+          confirmLabel={
+            game.phase === "writing"
+              ? game.submissionCount === 0
+                ? "Skip to reveal"
+                : "End writing"
+              : "Reveal answers"
+          }
           cancelLabel={game.phase === "writing" ? "Keep writing" : "Keep voting"}
           onConfirm={() => void perform("advance", true)}
           busy={pending === "advance"}

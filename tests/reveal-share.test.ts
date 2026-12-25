@@ -249,4 +249,37 @@ describe("Reveal Share result action", () => {
     );
     expect(screen.queryByLabelText("Copy this round result")).toBeNull();
   });
+
+  it("explains clearly when voting was skipped because no bluffs were submitted", () => {
+    const skipped = makeRevealGame({
+      submissionCount: 0,
+      voteCount: 0,
+      ownText: undefined,
+      ownVoteId: undefined,
+      players: [
+        { playerId: "p-ada", name: "Ada", seatIndex: 0, score: 0, roundPoints: 0 },
+        { playerId: "p-bea", name: "Bea", seatIndex: 1, score: 0, roundPoints: 0 },
+        { playerId: "p-cy", name: "Cy", seatIndex: 2, score: 0, roundPoints: 0 },
+      ],
+      options: [
+        {
+          id: "truth-1",
+          text: "Planetary geologist Eugene Shoemaker, carried aboard NASA's Lunar Prospector.",
+          own: false,
+          truth: true,
+          authors: [],
+          voters: [],
+        },
+      ],
+      truth: "Planetary geologist Eugene Shoemaker, carried aboard NASA's Lunar Prospector.",
+    });
+    render(createElement(Reveal, { game: skipped, viewerId: "p-ada", pick: "" }));
+    expect(screen.getByText("No bluffs were submitted, so voting was skipped.")).toBeTruthy();
+    expect(screen.getByText("Voting skipped — no bluffs submitted.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Planetary geologist Eugene Shoemaker, carried aboard NASA's Lunar Prospector.",
+      ),
+    ).toBeTruthy();
+  });
 });
