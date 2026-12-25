@@ -1,0 +1,2841 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-viewport="desktop" data-motion="full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Poppycock #depth Studio — 5 Playable Tactile Directions &amp; Codebase Audit</title>
+  <style>
+    :root {
+      --paper: #efe3cb;
+      --paper-2: #e6d7b9;
+      --surface: #fbf4e5;
+      --card: #fffaf0;
+      --card-ink: #171b1f;
+      --card-muted: #5a5247;
+      --ink: #1c1916;
+      --muted: #5c5347;
+      --line: rgba(28, 25, 22, 0.22);
+      --line-strong: #1c1916;
+      --verm: #b33219;
+      --verm-strong: #982813;
+      --verm-text: #a52d16;
+      --verm-card-ink: #9c2914;
+      --verm-soft: rgba(179, 50, 25, 0.13);
+      --verm-ink: #fffaf0;
+      --you-row-bg: #f6e7c3;
+      --gold: #a87a22;
+      --gold-bright: #d49b2a;
+      --gold-soft: rgba(168, 122, 34, 0.16);
+      --gold-ink: #6e4c0e;
+      --sage: #24543f;
+      --sage-bg: #e0e9d9;
+      --sage-ink: #1b4332;
+      --cobalt: #2253a7;
+      --cobalt-bg: #dce7f9;
+      --shadow: rgba(28, 25, 22, 0.24);
+      --edge: #151210;
+      --bar-bg: rgba(239, 227, 203, 0.94);
+      --bezel: #151a20;
+      --focus: #2253a7;
+      --display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+      --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --spring: cubic-bezier(0.2, 1.42, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #151a20;
+      --paper-2: #1c232b;
+      --surface: #1e262f;
+      --card: #f3e9d6;
+      --card-ink: #171b1f;
+      --card-muted: #524b42;
+      --ink: #f2e8d6;
+      --muted: #a6b2b9;
+      --line: rgba(242, 232, 214, 0.2);
+      --line-strong: #f2e8d6;
+      --verm: #b8341a;
+      --verm-strong: #a12b15;
+      --verm-text: #ff8566;
+      --verm-card-ink: #9c2914;
+      --verm-soft: rgba(236, 90, 55, 0.2);
+      --verm-ink: #fffaf0;
+      --you-row-bg: #273240;
+      --gold: #ecb94b;
+      --gold-bright: #f4c963;
+      --gold-soft: rgba(236, 185, 75, 0.18);
+      --gold-ink: #f2c65e;
+      --sage: #8fd3a4;
+      --sage-bg: #1a3026;
+      --sage-ink: #a6e3b8;
+      --cobalt: #8fb8ff;
+      --cobalt-bg: #1a2840;
+      --shadow: rgba(0, 0, 0, 0.6);
+      --edge: #07090b;
+      --bar-bg: rgba(21, 26, 32, 0.94);
+      --bezel: #090c10;
+      --focus: #ecb94b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--gold) 14%, transparent) 0, transparent 52%),
+        repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink) 2.5%, transparent) 0 2px, transparent 2px 10px);
+      color: var(--ink);
+      overflow-x: clip;
+      position: relative;
+    }
+    html[data-theme="dark"] body {
+      background-image:
+        radial-gradient(circle at 50% -10%, #2a3642 0, transparent 54%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 10px);
+    }
+
+    #grain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.72;
+    }
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+    html[data-motion="reduced"] #grain-canvas { opacity: 0.2; }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+    a { color: var(--verm); text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+    svg.ico { width: 17px; height: 17px; flex: none; display: inline-block; vertical-align: middle; }
+    code { font-family: var(--mono); font-size: 0.88em; }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bar-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1.5px solid var(--line);
+    }
+    .studio-top {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-rooster {
+      width: 42px;
+      height: 42px;
+      flex: none;
+      border-radius: 11px;
+      background: var(--card);
+      border: 2px solid var(--edge);
+      box-shadow: 2px 2px 0 var(--verm);
+      display: grid;
+      place-items: center;
+    }
+    .brand-copy { min-width: 0; }
+    .brand-kicker {
+      margin: 0;
+      font: 700 0.68rem/1.1 var(--mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+    }
+    .brand-title {
+      margin: 2px 0 0;
+      font: 400 clamp(1.3rem, 2.5vw, 1.65rem)/1 var(--display);
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand-title em { color: var(--verm-text); font-style: italic; }
+
+    .studio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: 700 0.76rem/1 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--edge);
+      transition: transform 0.16s var(--spring), box-shadow 0.16s ease, background-color 0.14s ease;
+    }
+    .ctrl-btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--edge); }
+    .ctrl-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
+    .ctrl-btn[aria-pressed="true"] {
+      background: var(--verm);
+      color: var(--verm-ink);
+      border-color: var(--edge);
+    }
+    .ctrl-seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--paper-2);
+      gap: 3px;
+    }
+    .ctrl-seg button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font: 700 0.74rem/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ctrl-seg button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .tab-bar-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 12px 10px;
+      position: relative;
+    }
+    .tab-rail {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 2px 4px 4px;
+    }
+    .tab-rail::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: none;
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: 700 0.82rem/1.1 var(--sans);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--shadow);
+      transition: transform 0.18s var(--spring), background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+    .tab-btn:active { transform: translateY(2px); box-shadow: none; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--verm);
+      color: var(--verm-ink);
+      border-color: var(--edge);
+      box-shadow: 3px 3px 0 var(--edge);
+    }
+    .tab-num {
+      font: 800 0.68rem/1 var(--mono);
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, currentColor 14%, transparent);
+    }
+    .tab-badge {
+      font: 800 0.66rem/1 var(--mono);
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: var(--gold-bright);
+      color: #151210;
+    }
+
+    .studio-main {
+      position: relative;
+      z-index: 1;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; animation: panelIn 0.22s var(--ease-out); }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    html[data-motion="reduced"] .panel.active { animation: none; }
+
+    .dir-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--line);
+    }
+    .dir-banner-copy { max-width: 780px; min-width: 0; }
+    .dir-eyebrow {
+      margin: 0 0 4px;
+      font: 700 0.72rem/1.2 var(--mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+    }
+    .dir-title {
+      margin: 0;
+      font: 400 clamp(1.8rem, 4vw, 2.7rem)/0.98 var(--display);
+      letter-spacing: -0.015em;
+    }
+    .dir-title em { color: var(--verm-text); font-style: italic; }
+    .dir-desc {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      max-width: 66ch;
+    }
+    .dir-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-frame-outer {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+    .stage-frame {
+      width: 100%;
+      transition: max-width 0.25s var(--ease-out);
+    }
+    .phone-status { display: none; }
+    html[data-viewport="phone"] .stage-frame {
+      width: 390px;
+      max-width: 100%;
+      border: 6px solid var(--bezel);
+      border-radius: 34px;
+      background: var(--paper);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.32), 0 0 0 1.5px var(--line);
+      overflow: hidden;
+      position: relative;
+    }
+    html[data-viewport="phone"] .phone-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px 8px;
+      background: var(--bezel);
+      color: #f2e8d6;
+      font: 700 0.72rem/1 var(--mono);
+      letter-spacing: 0.06em;
+    }
+    html[data-viewport="phone"] .stage-inner {
+      padding: 12px 14px 20px;
+      max-height: 790px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .stage-inner { width: 100%; }
+
+    .play-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .play-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    html[data-viewport="phone"] .play-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .surface-card {
+      background: var(--surface);
+      border: 2px solid var(--edge);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 4px 4px 0 var(--shadow);
+      min-width: 0;
+    }
+    .paper-card {
+      background: var(--card);
+      color: var(--card-ink);
+      border: 2px solid var(--edge);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 5px 5px 0 var(--shadow);
+      min-width: 0;
+      position: relative;
+    }
+    .paper-card.verm-shadow { box-shadow: 5px 5px 0 var(--verm); }
+    .paper-card.gold-shadow { box-shadow: 5px 5px 0 var(--gold); }
+
+    .prompt-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font: 700 0.7rem/1.2 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--verm-card-ink);
+    }
+    .prompt-q {
+      margin: 0;
+      font: 400 clamp(1.38rem, 2.8vw, 1.95rem)/1.12 var(--display);
+      color: var(--card-ink);
+      letter-spacing: -0.01em;
+    }
+    html[data-viewport="phone"] .prompt-q { font-size: 1.38rem; }
+    .prompt-foot {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(23, 27, 31, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font: 600 0.7rem/1.2 var(--mono);
+      color: var(--card-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .btn {
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      border: 2px solid var(--edge);
+      background: var(--card);
+      color: var(--card-ink);
+      font: 700 0.9rem/1.15 var(--sans);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--edge);
+      transition: transform 0.16s var(--spring), box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--edge); }
+    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); transition-duration: 45ms; }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; box-shadow: none; border-style: dashed; }
+    .btn-primary {
+      background: var(--verm);
+      color: var(--verm-ink);
+      box-shadow: 0 4px 0 var(--edge), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--verm-strong); }
+    .btn-ink { background: var(--ink); color: var(--paper); }
+    .btn-gold { background: var(--gold-bright); color: #171b1f; }
+    .btn-sm { min-height: 44px; padding: 8px 12px; font-size: 0.8rem; }
+    .btn-full { width: 100%; }
+
+    .bluff-input {
+      display: block;
+      width: 100%;
+      min-height: 98px;
+      padding: 10px 12px;
+      border: 1.5px solid rgba(23, 27, 31, 0.28);
+      border-radius: 10px;
+      background:
+        repeating-linear-gradient(transparent 0 calc(1.55em - 1px), rgba(23, 27, 31, 0.1) 1.55em),
+        #fffdf7;
+      color: #171b1f;
+      font: 600 1.05rem/1.55 var(--sans);
+      resize: vertical;
+    }
+    .bluff-input::placeholder { color: #6e6559; font-weight: 500; }
+
+    .seed-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .seed-chip {
+      min-height: 44px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(23, 27, 31, 0.35);
+      background: rgba(23, 27, 31, 0.05);
+      color: #171b1f;
+      font: 600 0.78rem/1.2 var(--sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.14s var(--spring), background 0.14s ease;
+    }
+    .seed-chip:hover { background: rgba(193, 60, 35, 0.12); border-style: solid; border-color: var(--verm); transform: translateY(-1px); }
+
+    .av-ring {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+    .av-ring.sm { width: 34px; height: 34px; }
+    .av-ring.lg { width: 58px; height: 58px; }
+    .av-svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      border: 2px solid var(--edge);
+      background: #f5ebd8;
+    }
+    .av-progress {
+      position: absolute;
+      inset: -5px;
+      width: calc(100% + 10px);
+      height: calc(100% + 10px);
+      pointer-events: none;
+      transform: rotate(-90deg);
+    }
+    .av-progress circle {
+      fill: none;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.55s var(--ease-out), stroke 0.25s ease;
+    }
+
+    .ballot-stack { display: grid; gap: 10px; margin: 12px 0; }
+    .ballot-opt {
+      width: 100%;
+      min-height: 62px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--edge);
+      background: var(--card);
+      color: var(--card-ink);
+      box-shadow: 4px 4px 0 var(--shadow);
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: 11px;
+      align-items: center;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), box-shadow 0.2s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .ballot-opt:hover:not(:disabled) { transform: translateY(-3px) rotate(-0.35deg); box-shadow: 6px 7px 0 var(--shadow); }
+    .ballot-opt.selected {
+      transform: translateY(-4px) rotate(-0.45deg);
+      box-shadow: 4px 4px 0 var(--gold-bright), 8px 9px 0 var(--shadow);
+      border-color: var(--edge);
+    }
+    .ballot-opt.own-card {
+      border-style: dashed;
+      background: #e9dec8;
+      color: #4b453c;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0 var(--shadow);
+    }
+    .ballot-opt.truth-card { border-color: var(--sage); box-shadow: 4px 4px 0 var(--sage); background: #f2f7ec; }
+    .ballot-opt.fooled-card { box-shadow: 4px 4px 0 var(--verm); }
+    .opt-letter {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--card-ink);
+      display: grid;
+      place-items: center;
+      font: 800 0.78rem/1 var(--mono);
+      flex: none;
+    }
+    .ballot-opt.selected .opt-letter { background: var(--gold-bright); }
+    .opt-text { font: 700 0.96rem/1.32 var(--sans); color: var(--card-ink); overflow-wrap: anywhere; }
+    .opt-sub {
+      margin-top: 4px;
+      font: 700 0.68rem/1.25 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--card-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      font: 800 0.67rem/1 var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1.5px solid currentColor;
+    }
+    .stamp-verm { background: var(--verm); color: var(--verm-ink); border-color: var(--edge); transform: rotate(-1.5deg); }
+    .stamp-truth { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--sage); }
+    .stamp-gold { background: var(--gold-bright); color: #171b1f; border-color: var(--edge); }
+    .stamp-ink { background: var(--edge); color: #fffaf0; border-color: var(--edge); }
+
+    .score-rail {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 8px;
+      margin-bottom: 10px;
+      scrollbar-width: thin;
+    }
+    .score-pill {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px 6px 7px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      min-width: 112px;
+      transition: transform 0.2s var(--spring), border-color 0.2s ease, background 0.2s ease;
+    }
+    .score-pill.is-you { border-color: var(--gold); background: var(--gold-soft); }
+    .score-pill.is-done { border-color: var(--sage); }
+    .score-pill-meta { display: flex; flex-direction: column; line-height: 1.15; }
+    .score-pill-meta b { font-size: 0.8rem; }
+    .score-pill-meta small { font: 700 0.7rem/1 var(--mono); color: var(--muted); }
+    .delta-pop {
+      font: 800 0.74rem/1 var(--mono);
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: var(--verm);
+      color: var(--verm-ink);
+      margin-left: auto;
+    }
+
+    .mark-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px dashed rgba(23, 27, 31, 0.35);
+      background: rgba(23, 27, 31, 0.04);
+      color: var(--card-ink);
+    }
+    .mark-title {
+      margin: 0 0 4px;
+      font: 700 0.76rem/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--card-ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mark-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .mark-btn {
+      min-height: 44px;
+      padding: 5px 11px 5px 6px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(23, 27, 31, 0.3);
+      background: #fffdf7;
+      color: #171b1f;
+      font: 700 0.8rem/1 var(--sans);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring), background 0.15s ease, color 0.15s ease;
+    }
+    .mark-btn[aria-pressed="true"] {
+      background: #171b1f;
+      color: #fffaf0;
+      border-color: #171b1f;
+      box-shadow: 0 3px 0 var(--verm);
+    }
+
+    .hitstop-frozen * { transition: none !important; }
+    .shake-hit { animation: tableShake 0.24s linear; }
+    @keyframes tableShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+      45% { transform: translate(4px, -3px) rotate(0.4deg); }
+      70% { transform: translate(-2px, 1px); }
+    }
+    html[data-motion="reduced"] .shake-hit { animation: none; }
+
+    .combo-meter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #151a20;
+      color: #f2e8d6;
+      border: 2px solid var(--edge);
+      margin-bottom: 12px;
+    }
+    .combo-readout { display: flex; align-items: baseline; gap: 8px; }
+    .combo-mult { font: 800 1.65rem/1 var(--mono); color: #ecb94b; transition: transform 0.2s var(--spring); }
+    .combo-mult.pop { transform: scale(1.28) rotate(-4deg); color: #ff6b47; }
+    .combo-step-log { font: 600 0.76rem/1.25 var(--mono); color: #a6b2b9; text-align: right; }
+
+    .floater-layer { position: relative; }
+    .score-floater {
+      position: absolute;
+      left: 50%;
+      top: 16%;
+      transform: translateX(-50%);
+      z-index: 40;
+      pointer-events: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--verm);
+      color: var(--verm-ink);
+      border: 2px solid var(--edge);
+      box-shadow: 0 5px 0 var(--edge);
+      font: 800 1.05rem/1 var(--mono);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      animation: floatUp 1.05s var(--ease-out) forwards;
+    }
+    .score-floater.gold { background: var(--gold-bright); color: #171b1f; }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.7); }
+      18% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+      75% { opacity: 1; transform: translate(-50%, -32px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -52px) scale(0.92); }
+    }
+
+    .honkish-table {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    html[data-viewport="phone"] .honkish-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .seat-tile {
+      position: relative;
+      padding: 12px 8px 10px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      transition: transform 0.22s var(--spring), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .seat-tile.arrived { border-color: var(--sage); box-shadow: 0 4px 0 color-mix(in srgb, var(--sage) 45%, transparent); }
+    .seat-tile.crowned { border-color: var(--gold-bright); background: var(--gold-soft); box-shadow: 0 5px 0 var(--gold); }
+    .crown-drop {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: crownLand 0.52s var(--spring) forwards;
+    }
+    @keyframes crownLand {
+      0% { opacity: 0; transform: translate(-50%, -28px) rotate(-18deg) scale(1.3); }
+      65% { opacity: 1; transform: translate(-50%, 3px) rotate(5deg) scale(0.96); }
+      100% { opacity: 1; transform: translate(-50%, 0) rotate(0deg) scale(1); }
+    }
+    .seat-status { font: 700 0.66rem/1.1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .seat-tile.arrived .seat-status { color: var(--sage); }
+
+    .reaction-dock { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .react-btn {
+      flex: 1 1 0;
+      min-width: 78px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: 700 0.74rem/1 var(--mono);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring), background 0.14s ease;
+    }
+    .react-btn:hover { background: var(--verm-soft); transform: translateY(-2px); }
+    .react-btn:active { transform: scale(0.94); }
+    .react-burst {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: var(--verm);
+      color: var(--verm-ink);
+      font: 800 0.65rem/1 var(--mono);
+      pointer-events: none;
+      animation: reactPop 0.9s var(--ease-out) forwards;
+    }
+    @keyframes reactPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.5); }
+      22% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-26px) scale(0.9); }
+    }
+    .slot-reel {
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--edge);
+      background: #151a20;
+      color: #f2e8d6;
+      text-align: center;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .slot-word { font: 400 1.45rem/1.15 var(--display); color: #ecb94b; min-height: 2rem; }
+
+    .flip-grid { display: grid; gap: 12px; perspective: 1100px; }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 130px;
+      border-radius: 14px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.56s var(--spring);
+      border: 0;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+    }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: relative;
+      width: 100%;
+      min-height: 130px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 2px solid var(--edge);
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--card);
+      color: var(--card-ink);
+      box-shadow: 4px 4px 0 var(--shadow);
+    }
+    .flip-face.back { position: absolute; inset: 0; transform: rotateY(180deg); overflow-y: auto; }
+    .flip-face.back.is-truth { background: #edf5e4; border-color: var(--sage); box-shadow: 4px 4px 0 var(--sage); }
+    .flip-face.back.is-bluff { background: #fff4ea; border-color: var(--verm); box-shadow: 4px 4px 0 var(--verm); }
+    .norm-diff {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(23, 27, 31, 0.06);
+      border: 1.5px solid rgba(23, 27, 31, 0.22);
+      color: var(--card-ink);
+      font: 600 0.76rem/1.4 var(--mono);
+      overflow-wrap: anywhere;
+    }
+    .norm-diff code { background: rgba(23, 27, 31, 0.1); padding: 2px 5px; border-radius: 4px; }
+
+    .meter-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(23, 27, 31, 0.14);
+      border: 1.5px solid var(--edge);
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--verm), var(--gold-bright), #2e7d52);
+      transition: width 0.25s var(--ease-out);
+    }
+    .tell-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tell-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font: 700 0.68rem/1.1 var(--mono);
+      border: 1px solid rgba(23, 27, 31, 0.25);
+      background: rgba(23, 27, 31, 0.06);
+      color: var(--card-ink);
+    }
+    .tell-pill.good { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--sage); }
+    .tell-pill.warn { background: var(--verm-soft); color: var(--verm-card-ink); border-color: var(--verm); }
+
+    .deception-svg-wrap {
+      width: 100%;
+      border: 2px solid var(--edge);
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--card-ink);
+      padding: 12px;
+      box-shadow: 4px 4px 0 var(--shadow);
+    }
+
+    .above-fold-scores { display: grid; gap: 6px; margin: 10px 0 14px; }
+    .compact-score-row {
+      display: grid;
+      grid-template-columns: 28px 34px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+    }
+    .compact-score-row.is-you { border-color: var(--gold); background: var(--you-row-bg); }
+    .rank-tag { font: 800 0.72rem/1 var(--mono); color: var(--gold-ink); text-align: center; }
+
+    .podium-stage {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+      margin: 18px 0 14px;
+      padding: 16px 10px 0;
+      border-bottom: 3px solid var(--edge);
+    }
+    .podium-col { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+    .podium-block {
+      width: 100%;
+      border: 2px solid var(--edge);
+      border-bottom: 0;
+      border-radius: 12px 12px 0 0;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .podium-block.p1 { min-height: 112px; background: var(--gold-bright); color: #171b1f; }
+    .podium-block.p2 { min-height: 82px; background: #fffdf7; color: #171b1f; }
+    .podium-block.p3 { min-height: 62px; background: #e6d7b9; color: #171b1f; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-box { padding: 14px; border-radius: 14px; border: 2px solid var(--edge); background: var(--surface); box-shadow: 3px 3px 0 var(--shadow); }
+    .kpi-label { font: 700 0.68rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .kpi-val { margin-top: 4px; font: 800 clamp(1.3rem, 2.5vw, 1.85rem)/1.05 var(--mono); color: var(--ink); }
+    .kpi-sub { margin-top: 4px; font-size: 0.78rem; color: var(--muted); }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filter-pill {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: 700 0.76rem/1 var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-pill[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+    .audit-list { display: grid; gap: 12px; }
+    .audit-item { padding: 16px; border-radius: 14px; border: 2px solid var(--edge); background: var(--surface); box-shadow: 3px 3px 0 var(--shadow); }
+    .audit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .sev-badge { padding: 4px 8px; border-radius: 6px; font: 800 0.68rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+    .sev-high { background: var(--verm); color: var(--verm-ink); }
+    .sev-medium { background: var(--gold-bright); color: #171b1f; }
+    .sev-low { background: var(--cobalt-bg); color: var(--cobalt); }
+    .cite-code { font: 600 0.75rem/1.2 var(--mono); padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); overflow-wrap: anywhere; }
+    .audit-item h3 { margin: 0 0 6px; font: 700 1.04rem/1.28 var(--sans); }
+    .audit-item p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); }
+    .audit-fix { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sage-bg); color: var(--sage-ink); font-size: 0.86rem; font-weight: 600; }
+
+    .roadmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    @media (max-width: 900px) { .roadmap-grid { grid-template-columns: minmax(0, 1fr); } }
+    .wave-card { padding: 16px; border-radius: 14px; border: 2px solid var(--edge); background: var(--card); color: var(--card-ink); box-shadow: 4px 4px 0 var(--shadow); }
+    .wave-card h3 { margin: 8px 0 10px; font: 400 1.45rem/1.05 var(--display); }
+    .wave-card ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 0.88rem; }
+
+    .citation-slip {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-left: 3px solid var(--sage);
+      background: rgba(36, 84, 63, 0.08);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.8rem;
+      color: var(--card-muted);
+    }
+    .citation-slip strong { color: var(--card-ink); display: block; margin-bottom: 2px; }
+
+    .note-box {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+    .note-box h3 { margin: 0; font: 700 0.78rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold-ink); }
+    .note-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.84rem; }
+
+    @media (max-width: 520px) {
+      .studio-top { padding: 8px 12px; }
+      .studio-main { padding: 14px 12px 56px; }
+      .brand-title { font-size: 1.22rem; }
+      .honkish-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ctrl-btn span.hide-xs { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="grain-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <header class="studio-header">
+    <div class="studio-top">
+      <div class="brand-lockup">
+        <div class="brand-rooster" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+            <path d="M22 14c2-6 9-7 11-2 3-5 10-4 10 2 5-1 8 4 5 9 4 4 4 11-1 15l3 10H16l4-12c-5-4-6-13-1-18 1-2 2-3 3-4Z" fill="#c13c23" stroke="#151210" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M44 27l10 3-9 5" fill="#d49b2a" stroke="#151210" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="38" cy="25" r="2.7" fill="#151210"/>
+            <path d="M20 42h24v8H20z" fill="#fffaf0" stroke="#151210" stroke-width="2.6"/>
+            <path d="M26 42v8M32 42v8M38 42v8" stroke="#c13c23" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <p class="brand-kicker">Poppycock v1.7.0 · Misty Step</p>
+          <p class="brand-title">Poppycock <em>#depth</em> Studio</p>
+        </div>
+      </div>
+
+      <div class="studio-controls">
+        <div class="ctrl-seg" role="group" aria-label="Playable frame width">
+          <button type="button" id="vp-desktop" aria-pressed="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+            <span>1440px</span>
+          </button>
+          <button type="button" id="vp-phone" aria-pressed="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>
+            <span>390px</span>
+          </button>
+        </div>
+
+        <button type="button" class="ctrl-btn" id="btn-theme" aria-pressed="false" aria-label="Switch color theme">
+          <svg class="ico" id="ico-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span id="lbl-theme">Paper</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btn-sound" aria-pressed="false" aria-label="Toggle WebAudio synthesizer">
+          <svg class="ico" id="ico-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+          <span id="lbl-sound">Audio Off</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btn-motion" aria-pressed="true" aria-label="Toggle living grain particles">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.22 6.22l2.12 2.12M17.66 15.66l2.12 2.12M3 12h3M18 12h3M6.34 17.66l-2.12 2.12M19.78 6.22l-2.12 2.12"/></svg>
+          <span class="hide-xs" id="lbl-motion">Grain On</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tab-bar-wrap">
+      <nav class="tab-rail" role="tablist" aria-label="Poppycock depth directions and audit">
+        <button type="button" class="tab-btn" role="tab" id="tab-d1" aria-controls="panel-d1" aria-selected="true" data-tab="d1">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <span class="tab-num">01</span> Broadside Hitstop
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-d2" aria-controls="panel-d2" aria-selected="false" data-tab="d2">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M21 12h-3"/></svg>
+          <span class="tab-num">02</span> Honkish Table
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-d3" aria-controls="panel-d3" aria-selected="false" data-tab="d3">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18" rx="2"/><path d="M9 7h5M9 11h5M9 15h3M17 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
+          <span class="tab-num">03</span> Letterpress Flip
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-d4" aria-controls="panel-d4" aria-selected="false" data-tab="d4">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>
+          <span class="tab-num">04</span> Mark &amp; Tell Graph
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-d5" aria-controls="panel-d5" aria-selected="false" data-tab="d5">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M5 18v-6h4v6M10 18V7h4v11M15 18v-9h4v9"/></svg>
+          <span class="tab-num">05</span> Reveal &amp; Podium
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" data-tab="audit">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+          <span class="tab-num">06</span> Audit &amp; Roadmap
+          <span class="tab-badge">11</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="studio-main" id="main-content">
+    <section class="panel active" id="panel-d1" role="tabpanel" aria-labelledby="tab-d1">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Direction 01 · Balatro Juice &amp; Wax-Seal Tactility</p>
+          <h1 class="dir-title">Broadside Deal with <em>65ms Hitstop</em> &amp; Rising Combos</h1>
+          <p class="dir-desc">Pairs Poppycock’s printed broadside cards with Balatro-grade kinetic feedback: wax-seal lock impact, freeze-frame hitstop (50–80ms), micro-shake, and a sequential score tally that climbs in pitch for every friend your bluff hooks.</p>
+        </div>
+        <div class="dir-tools">
+          <button type="button" class="btn btn-sm" id="d1-next-prompt">Deal New Real Card</button>
+          <button type="button" class="btn btn-sm btn-gold" id="d1-hitstop-cycle">Hitstop: 65ms</button>
+        </div>
+      </div>
+      <div class="stage-frame-outer">
+        <div class="stage-frame">
+          <div class="phone-status"><span>9:41</span><span>POPPYCOCK · 390px</span><span>5G · 100%</span></div>
+          <div class="stage-inner" id="mount-d1"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-d2" role="tabpanel" aria-labelledby="tab-d2">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Direction 02 · Honkish Presence, Reactions &amp; Crown Drop</p>
+          <h1 class="dir-title">Live Avatar <em>Arrival Rings</em> &amp; Table Suspense</h1>
+          <p class="dir-desc">Eliminates untimed waiting-room dead air (Audit #4). Each seat’s perimeter fills smoothly as friends finish writing or voting, players launch silent spring-arc table reactions, a slot-spin reel bridges vote close, and a crown drops onto the round’s top scorer.</p>
+        </div>
+        <div class="dir-tools">
+          <button type="button" class="btn btn-sm" id="d2-next-prompt">Deal New Real Card</button>
+          <button type="button" class="btn btn-sm btn-ink" id="d2-simulate-rush">Trigger Arrival Wave</button>
+        </div>
+      </div>
+      <div class="stage-frame-outer">
+        <div class="stage-frame">
+          <div class="phone-status"><span>9:41</span><span>HONKISH TABLE · 390px</span><span>5G · 100%</span></div>
+          <div class="stage-inner" id="mount-d2"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-d3" role="tabpanel" aria-labelledby="tab-d3">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Direction 03 · Archival Paper Craft &amp; True-Casing Unmasking</p>
+          <h1 class="dir-title">Blind Voting Slips &amp; <em>3D Card-Grouped</em> Unmasking</h1>
+          <p class="dir-desc">Directly fixes Audit #2 (restores proper nouns &amp; acronyms like NASA, WWII, MP after reveal while keeping blind voting neutral) and Audit #6 (groups all voters onto one physical card face before flipping to unmask the author — zero multi-voter spoilers).</p>
+        </div>
+        <div class="dir-tools">
+          <button type="button" class="btn btn-sm" id="d3-next-prompt">Deal New Real Card</button>
+          <button type="button" class="btn btn-sm btn-gold" id="d3-test-collision">Test Co-Author Merge</button>
+        </div>
+      </div>
+      <div class="stage-frame-outer">
+        <div class="stage-frame">
+          <div class="phone-status"><span>9:41</span><span>LETTERPRESS · 390px</span><span>5G · 100%</span></div>
+          <div class="stage-inner" id="mount-d3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-d4" role="tabpanel" aria-labelledby="tab-d4">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Direction 04 · Social Read, Plausibility Tells &amp; Deception Graph</p>
+          <h1 class="dir-title">Call Your Mark &amp; <em>Who Hooked Whom</em> Map</h1>
+          <p class="dir-desc">Elevates Poppycock’s private “Who’ll buy your bluff?” prediction into a tactile psychological read. A local-only Plausibility Meter compares your bluff against the 1,386-card deck’s median 79-char cadence, and reveal draws a live SVG Deception Graph.</p>
+        </div>
+        <div class="dir-tools">
+          <button type="button" class="btn btn-sm" id="d4-next-prompt">Deal New Real Card</button>
+        </div>
+      </div>
+      <div class="stage-frame-outer">
+        <div class="stage-frame">
+          <div class="phone-status"><span>9:41</span><span>MARK &amp; TELL · 390px</span><span>5G · 100%</span></div>
+          <div class="stage-inner" id="mount-d4"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-d5" role="tabpanel" aria-labelledby="tab-d5">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Direction 05 · Above-the-Fold Mobile Reveal &amp; Crown Podium</p>
+          <h1 class="dir-title">Zero-Scroll Standings, <em>Round Book</em> &amp; Tie-Safe Podium</h1>
+          <p class="dir-desc">Directly fixes Audit #5 (mobile reveal burying scores below 2+ screens of cards). Play Round 6 to jump straight into an above-the-fold delta scoreboard, tie-safe 3-step Crown Podium, Bluff of the Night, and copyable Share Slip.</p>
+        </div>
+        <div class="dir-tools">
+          <button type="button" class="btn btn-sm" id="d5-next-prompt">Deal New Real Card</button>
+          <button type="button" class="btn btn-sm btn-primary" id="d5-jump-podium">Jump to Final Podium</button>
+        </div>
+      </div>
+      <div class="stage-frame-outer">
+        <div class="stage-frame">
+          <div class="phone-status"><span>9:41</span><span>REVEAL &amp; PODIUM · 390px</span><span>5G · 100%</span></div>
+          <div class="stage-inner" id="mount-d5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit">
+      <div class="dir-banner">
+        <div class="dir-banner-copy">
+          <p class="dir-eyebrow">Empirical Codebase &amp; Live Production Audit · poppycock@v1.7.0 (6c85c55)</p>
+          <h1 class="dir-title">11 Verified Findings &amp; <em>3-Wave Ship Roadmap</em></h1>
+          <p class="dir-desc">Audited directly against live <code>https://poppycock.mistystep.io</code> in headless Chrome (1440px, 390px, 320px, 667x375 × Light/Dark), Vitest (92/92 pass), TypeScript (0 errors), and all 1,386 sourced cards across 51 packs.</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Test &amp; Type Gate</div>
+          <div class="kpi-val">92 / 92</div>
+          <div class="kpi-sub">13 Vitest suites pass after <code>build:parlor</code>; 0 tsc/worker errors</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Sourced Prompt Deck</div>
+          <div class="kpi-val">1,386</div>
+          <div class="kpi-sub">51 packs (18–30 cards), 0 overlap defects, 200 proper-noun cards</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Live Chrome Audit</div>
+          <div class="kpi-val">0 err / 0px</div>
+          <div class="kpi-sub">0 console errors &amp; 0px overflow; 1 sub-44px link (Terms 43x44px)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">First-Load Transfer</div>
+          <div class="kpi-val">1.91 MB</div>
+          <div class="kpi-sub">26 requests on 390px mobile (559 KB in 2 oversized WebPs)</div>
+        </div>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="Filter audit findings by severity">
+        <button type="button" class="filter-pill" data-sev="all" aria-pressed="true">All Findings (11)</button>
+        <button type="button" class="filter-pill" data-sev="high" aria-pressed="false">High (4)</button>
+        <button type="button" class="filter-pill" data-sev="medium" aria-pressed="false">Medium (5)</button>
+        <button type="button" class="filter-pill" data-sev="low" aria-pressed="false">Low (2)</button>
+      </div>
+      <div class="filter-bar" role="group" aria-label="Filter audit findings by domain">
+        <button type="button" class="filter-pill" data-cat="all" aria-pressed="true">All Domains</button>
+        <button type="button" class="filter-pill" data-cat="state" aria-pressed="false">State Machine</button>
+        <button type="button" class="filter-pill" data-cat="audio" aria-pressed="false">Audio &amp; Motion</button>
+        <button type="button" class="filter-pill" data-cat="ux" aria-pressed="false">Pacing &amp; Mobile UX</button>
+        <button type="button" class="filter-pill" data-cat="perf" aria-pressed="false">Assets &amp; DX</button>
+      </div>
+
+      <div class="audit-list" id="audit-list"></div>
+
+      <section aria-label="Concrete Ship Roadmap" style="margin-top:26px;">
+        <p class="dir-eyebrow">Execution Plan</p>
+        <h2 class="dir-title" style="font-size:1.95rem;">3-Wave <em>Ship Roadmap</em> for Poppycock v1.8</h2>
+        <div class="roadmap-grid">
+          <article class="wave-card">
+            <span class="stamp stamp-verm">Wave 1 · Correctness &amp; Audio</span>
+            <h3>Fix State, Casing &amp; First-Tap Sound</h3>
+            <ul>
+              <li><strong>Zero-bluff skip guard:</strong> In <code>convex/game.ts:233-273</code>, auto-resolve if <code>choices.size &lt;= 1</code> so empty skips cannot award free +2 truth points.</li>
+              <li><strong>True casing on reveal &amp; recap:</strong> Return original <code>option.text</code> once <code>revealed</code> in <code>convex/game.ts:324</code> &amp; <code>605</code> (fixes 200 proper-noun &amp; 7 acronym cards).</li>
+              <li><strong>AudioContext resume queue:</strong> Queue 1 fresh cue across <code>ctx.resume()</code> in <code>table-sound.tsx:42,50</code> so first tap never drops.</li>
+              <li><strong>Pretest &amp; 44px Terms tap target:</strong> Add <code>pretest</code> build-parlor hook and pad <code>closing-scene.tsx:46</code> links to &gt;= 44px width.</li>
+            </ul>
+          </article>
+          <article class="wave-card">
+            <span class="stamp stamp-gold">Wave 2 · Table Alive &amp; Fold Hierarchy</span>
+            <h3>Honkish Presence &amp; Above-the-Fold Reveal</h3>
+            <ul>
+              <li><strong>Live arrival rings:</strong> Expose boolean <code>submittedIds</code> / <code>votedIds</code> in <code>GameView</code> so <code>ScoreRail</code> fills avatar rings in real time (zero content leak).</li>
+              <li><strong>Grouped Reading deck:</strong> Group voters per answer card in <code>reveal.tsx:274</code> so 2 voters on one bluff double suspense instead of spoiling each other.</li>
+              <li><strong>Mobile reveal + Crown Podium:</strong> Pin compact delta/total standings above answer cards (<code>game-stage.tsx:628</code>) and ship tie-safe 3-step podium at <code>finished</code>.</li>
+              <li><strong>Vote denominator:</strong> Show <code>3 of 5 votes locked</code> instead of bare <code>3 votes locked</code> (<code>game-stage.tsx:566</code>).</li>
+            </ul>
+          </article>
+          <article class="wave-card">
+            <span class="stamp stamp-truth">Wave 3 · Tactile Juice &amp; Weight</span>
+            <h3>Balatro Hitstop, Mark Graph &amp; Responsive WebPs</h3>
+            <ul>
+              <li><strong>50–80ms hitstop &amp; rising pitch:</strong> Add optional tactile hitstop on wax-seal lock and sequential reveal tally (respecting <code>prefers-reduced-motion</code>).</li>
+              <li><strong>Deception Graph &amp; Plausibility cue:</strong> Render who-fooled-whom SVG arcs and local cadence guidance on the writing card.</li>
+              <li><strong>Responsive hero art:</strong> Ship <code>480w/960w</code> srcset for <code>dealer.webp</code> &amp; <code>after-hours.webp</code> to shave ~420 KB off mobile first load.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script>
+  (() => {
+    "use strict";
+
+    const REAL_DECK = [
+      {
+        key: "word-absquatulate",
+        category: "Odd words",
+        question: "What does the old American verb 'absquatulate' mean?",
+        answer: "To leave abruptly or make off.",
+        source: {
+          title: "Webster's 1913 — Absquatulate",
+          note: "Original question; condensed public-domain dictionary definition labeling it a jocular American word."
+        },
+        bluffs: [
+          { author: "barnaby", text: "To argue loudly over a tavern bill until the landlord relents." },
+          { author: "duchess", text: "To flatten a silk hat accidentally by sitting upon it." },
+          { author: "sherlock", text: "To trade a mule twice in the same county fair." },
+          { author: "otto", text: "To crouch behind a fence waiting for an eclipse." }
+        ],
+        quickSeeds: [
+          "To settle a disputed frontier debt with livestock.",
+          "To sneak out of a boarding house without paying rent.",
+          "To exaggerate the weight of a caught catfish."
+        ]
+      },
+      {
+        key: "space-shoemaker-moon-burial",
+        category: "Space oddities",
+        question: "Whose ashes became the first human remains placed on the Moon aboard NASA's Lunar Prospector?",
+        answer: "Planetary geologist Eugene Shoemaker, carried aboard NASA's Lunar Prospector in 1999.",
+        source: {
+          title: "NASA Solar System Exploration — Eugene Shoemaker",
+          note: "Acronym showcase: lowercasing turns 'NASA' into 'nasa' in live Poppycock reveal/recap (Audit #2)."
+        },
+        bluffs: [
+          { author: "barnaby", text: "Rocket engineer Robert Goddard, sealed inside an aluminum badge by JPL technicians." },
+          { author: "duchess", text: "Science-fiction author Jules Verne, donated by his estate in Amiens." },
+          { author: "sherlock", text: "Apollo flight director Gene Kranz's lucky hound, Laika II." },
+          { author: "otto", text: "Astronomer Clyde Tombaugh, split between Pluto and Mare Tranquillitatis." }
+        ],
+        quickSeeds: [
+          "Astronomer Carl Sagan, sealed in a titanium capsule.",
+          "Apollo guidance programmer Margaret Hamilton's late mentor.",
+          "Soviet cosmonaut Yuri Gagarin's flight helmet insignia."
+        ]
+      },
+      {
+        key: "law-peter-beard-token",
+        category: "Uncanny laws",
+        question: "In 18th-century Russia, why were men required to carry a copper token stamped with an image of a nose, mouth, and whiskers?",
+        answer: "To prove they had paid Peter the Great's beard tax for the legal right to keep their facial hair.",
+        source: {
+          title: "British Museum — Beard token, Russia, 1705",
+          note: "Peter the Great instituted a beard tax in 1698; men who paid carried a token inscribed 'money taken' to avoid being forcibly shaved."
+        },
+        bluffs: [
+          { author: "barnaby", text: "To certify they were licensed imperial barbers permitted to enter St. Petersburg taverns." },
+          { author: "duchess", text: "To serve as a passport proving a merchant had already cleared winter customs at Riga." },
+          { author: "sherlock", text: "To allow theater actors to wear false whiskers during Lenten mystery plays." },
+          { author: "otto", text: "To claim a daily ration of salt pork issued to naval dockworkers." }
+        ],
+        quickSeeds: [
+          "To prove a gentleman was exempt from mandatory military shaving.",
+          "To enter the Tsar's winter opera without a powdered wig.",
+          "To verify a tavern regular had paid the municipal soap levy."
+        ]
+      },
+      {
+        key: "royal-palace-hostage-mp",
+        category: "Royal whims",
+        question: "Why is one British Member of Parliament still kept at Buckingham Palace during the State Opening of Parliament?",
+        answer: "The MP is ceremonially kept hostage at Buckingham Palace until the monarch returns safely.",
+        source: {
+          title: "UK Parliament — State Opening of Parliament",
+          note: "Acronym showcase: 'MP' and 'Buckingham Palace' lose capitalization under option.normalized."
+        },
+        bluffs: [
+          { author: "barnaby", text: "To inspect the royal tea silver and certify the Crown's ledger balances." },
+          { author: "duchess", text: "To hold the spare copy of the King's Speech in case the parchment tears." },
+          { author: "sherlock", text: "To ring the palace courtyard bell the instant the Black Rod knocks three times." },
+          { author: "otto", text: "To act as official tie-breaker if the Lords refuse to open the chamber doors." }
+        ],
+        quickSeeds: [
+          "To guard the ceremonial mace while the Commons walks to the Lords.",
+          "To taste the coronation sherry before the state banquet begins.",
+          "To hold the keys to the Westminster clock tower until adjournment."
+        ]
+      },
+      {
+        key: "space-gemini-sandwich",
+        category: "Space oddities",
+        question: "What unauthorized snack did John Young pull from his spacesuit during Gemini III?",
+        answer: "A corned beef sandwich.",
+        source: {
+          title: "NASA History — Fallout from the Unauthorized Gemini III Space Sandwich",
+          note: "Smuggled aboard by Wally Schirra from Wolfie's delicatessen in Cocoa Beach; crumbs triggered a Congressional hearing."
+        },
+        bluffs: [
+          { author: "barnaby", text: "A tin of smoked sardines packed in mustard oil." },
+          { author: "duchess", text: "Two buttered pecan scones wrapped in waxed linen." },
+          { author: "sherlock", text: "A pocket jar of pickled okra from Houston." },
+          { author: "otto", text: "A foil packet of chilled key lime pie." }
+        ],
+        quickSeeds: [
+          "A warm glazed doughnut wrapped in checklist paper.",
+          "A sliced bologna roll on rye.",
+          "A miniature bottle of hot sauce and saltines."
+        ]
+      },
+      {
+        key: "hoax-feejee-construction",
+        category: "Hoaxes and frauds",
+        question: "What was the specimen Barnum called his 'Feejee' mermaid actually assembled from?",
+        answer: "A monkey's head and a fish's tail sewn together.",
+        source: {
+          title: "Smithsonian Magazine — The Return of Mermaidcore",
+          note: "Fabricated by Japanese fishermen and leased by P. T. Barnum in 1842 to draw New York crowds."
+        },
+        bluffs: [
+          { author: "barnaby", text: "Carved driftwood lacquered with sturgeon scales and horsehair." },
+          { author: "duchess", text: "A dried seal pup stitched to the torso of a wax mannequin." },
+          { author: "sherlock", text: "Papier-mache molded over a shark jaw and painted with lampblack." },
+          { author: "otto", text: "An iguana skeleton wired inside a cured cod skin." }
+        ],
+        quickSeeds: [
+          "A cured fox torso sewn onto an Atlantic salmon tail.",
+          "Carved whalebone wrapped in dried eel skin.",
+          "Two river otters stitched into a lacquer shell."
+        ]
+      },
+      {
+        key: "failed-ordnance-plow",
+        category: "Failed inventions",
+        question: "What extra job did C. M. French and W. H. Fancher propose for a farm implement in 1862?",
+        answer: "Their plow doubled as a cannon, with its hollow beam serving as the barrel.",
+        source: {
+          title: "US Patent 35600 — Improvement in combined plow and gun",
+          note: "The hollow beam was bored for projectiles and the plowshare anchored the gun against recoil."
+        },
+        bluffs: [
+          { author: "barnaby", text: "Their butter churn doubled as a telegraph generator powered by a crank." },
+          { author: "duchess", text: "Their hay rake doubled as a giant harp to soothe spooked draft horses." },
+          { author: "sherlock", text: "Their scythe blade unfolded into a folding cot for traveling surveyors." },
+          { author: "otto", text: "Their seed drill fired signal flares whenever the hopper ran dry." }
+        ],
+        quickSeeds: [
+          "Their harrow doubled as a portable bridge across creeks.",
+          "Their wheelbarrow converted into a cast-iron stove.",
+          "Their tractor wheel pumped fresh well water while turning."
+        ]
+      },
+      {
+        key: "nature-sea-cucumber-defense",
+        category: "Wild nature",
+        question: "What startling escape tactic can some sea cucumbers use when threatened?",
+        answer: "Eject some internal organs from their rear end, then grow the missing parts back.",
+        source: {
+          title: "NOAA — Are sea cucumbers vegetables?",
+          note: "Evisceration entangles or distracts predators; the organs regenerate over several weeks."
+        },
+        bluffs: [
+          { author: "barnaby", text: "Inflate with seawater until they roll uphill against the surf." },
+          { author: "duchess", text: "Emit a shrill clicking chorus loud enough to stun reef crabs." },
+          { author: "sherlock", text: "Shed their outer skin like a translucent glove and swim backward." },
+          { author: "otto", text: "Coat themselves in fluorescent mucus that mimics coral polyps." }
+        ],
+        quickSeeds: [
+          "Snap their body rigid like dry coral to taste inedible.",
+          "Spit a sticky net of calcium needles toward approaching fish.",
+          "Flatten paper-thin and glide along the sand like a stingray."
+        ]
+      }
+    ];
+
+    function normalizeAnswer(text) {
+      return String(text || "")
+        .normalize("NFKC")
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/gu, " ")
+        .replace(/[.!?]+$/u, "")
+        .trim();
+    }
+
+    function cleanBluff(text) {
+      const cleaned = String(text || "").normalize("NFKC").trim().replace(/\s+/gu, " ");
+      if (!normalizeAnswer(cleaned)) return { ok: false, error: "Write a believable bluff first." };
+      if (cleaned.length > 180) return { ok: false, error: "Keep your bluff under 180 characters." };
+      return { ok: true, text: cleaned, normalized: normalizeAnswer(cleaned) };
+    }
+
+    function deterministicShuffle(list, seed) {
+      const arr = list.slice();
+      let s = (seed * 2654435761) >>> 0;
+      for (let i = arr.length - 1; i > 0; i--) {
+        s = (Math.imul(s ^ (s >>> 15), 2246822519) + 3266489917) >>> 0;
+        const j = s % (i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    const PLAYERS = [
+      { id: "you", name: "You", role: "Player", seat: 0, archetype: "Silver-Tongued Dealer", bias: "Writes plausible historical specifics", baseScore: 6 },
+      { id: "barnaby", name: "Barnaby", role: "Host", seat: 1, archetype: "The Pedant", bias: "Bites on dates, Latin terms & official titles", baseScore: 7 },
+      { id: "duchess", name: "Duchess", role: "Player", seat: 2, archetype: "The Skeptic", bias: "Distrusts jokes; buys dry Victorian phrasing", baseScore: 5 },
+      { id: "sherlock", name: "Sherlock", role: "Player", seat: 3, archetype: "Overthinker", bias: "Hunts for odd sensory details & locations", baseScore: 7 },
+      { id: "otto", name: "Otto", role: "Player", seat: 4, archetype: "Wildcard", bias: "Picks the boldest-sounding sentence in the hand", baseScore: 4 },
+      { id: "clover", name: "Clover", role: "Player", seat: 5, archetype: "Speed Reader", bias: "Votes fast on crisp, under-80-char answers", baseScore: 5 }
+    ];
+
+    function avatarSvg(id, sizeClass = "") {
+      const faces = {
+        you: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f7e7c4"/><path d="M20 20c3-7 10-8 12-2 4-5 11-4 11 3 5-1 7 4 4 8 3 4 2 11-2 15l2 8H17l3-9c-5-4-6-13-1-18Z" fill="#c13c23" stroke="#151210" stroke-width="2.5"/><path d="M43 30l9 3-8 4" fill="#d49b2a" stroke="#151210" stroke-width="2.4"/><circle cx="37" cy="28" r="2.6" fill="#151210"/></svg>`,
+        barnaby: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#dce7f2"/><rect x="18" y="8" width="28" height="14" rx="3" fill="#1c1916"/><rect x="12" y="20" width="40" height="4" rx="2" fill="#1c1916"/><circle cx="32" cy="37" r="15" fill="#f7dec2" stroke="#151210" stroke-width="2.5"/><circle cx="26" cy="35" r="2.3" fill="#151210"/><circle cx="38" cy="35" r="4.5" fill="none" stroke="#a87a22" stroke-width="2.2"/><circle cx="38" cy="35" r="1.8" fill="#151210"/><path d="M23 44c3-3 6-3 9-1 3-2 6-2 9 1" fill="none" stroke="#1c1916" stroke-width="3" stroke-linecap="round"/></svg>`,
+        duchess: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f5dde0"/><path d="M16 28 19 13 28 22h8l9-9 3 15c1 12-6 22-16 22s-17-10-16-22Z" fill="#fffaf0" stroke="#151210" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 14l4 5 3-6 3 6 4-5v7H25z" fill="#d49b2a" stroke="#151210" stroke-width="2"/><circle cx="26" cy="34" r="2.3" fill="#151210"/><circle cx="38" cy="34" r="2.3" fill="#151210"/><path d="M30 39h4l-2 3z" fill="#c13c23"/><path d="M24 44c3 2 5 2 8 0 3 2 5 2 8 0" fill="none" stroke="#151210" stroke-width="2" stroke-linecap="round"/></svg>`,
+        sherlock: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e1ead7"/><path d="M16 24c0-9 7-14 16-14s16 5 16 14Z" fill="#6b563c" stroke="#151210" stroke-width="2.4"/><path d="M12 24h40" stroke="#151210" stroke-width="3" stroke-linecap="round"/><path d="M17 25c-4 6-5 15-2 21 3 1 6-2 7-6v-15Z" fill="#9c6a3f" stroke="#151210" stroke-width="2.2"/><path d="M47 25c4 6 5 15 2 21-3 1-6-2-7-6v-15Z" fill="#9c6a3f" stroke="#151210" stroke-width="2.2"/><ellipse cx="32" cy="37" rx="13" ry="14" fill="#d9a574" stroke="#151210" stroke-width="2.4"/><circle cx="27" cy="34" r="2.2" fill="#151210"/><circle cx="37" cy="34" r="2.2" fill="#151210"/><ellipse cx="32" cy="41" rx="4" ry="3" fill="#1c1916"/></svg>`,
+        otto: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#d9ece8"/><path d="M17 31c0-10 7-17 15-17s15 7 15 17c0 6-3 10-7 12 3 3 4 7 2 10-3 1-6-2-7-6h-6c-1 4-4 7-7 6-2-3-1-7 2-10-4-2-7-6-7-12Z" fill="#c13c23" stroke="#151210" stroke-width="2.4" stroke-linejoin="round"/><circle cx="26" cy="31" r="3" fill="#fffaf0" stroke="#151210" stroke-width="1.8"/><circle cx="38" cy="31" r="3" fill="#fffaf0" stroke="#151210" stroke-width="1.8"/><circle cx="26.5" cy="31" r="1.3" fill="#151210"/><circle cx="38.5" cy="31" r="1.3" fill="#151210"/><path d="M28 39c2.5 2 5.5 2 8 0" fill="none" stroke="#151210" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        clover: `<svg class="av-svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f2e6cf"/><ellipse cx="25" cy="18" rx="4.5" ry="11" fill="#fffaf0" stroke="#151210" stroke-width="2.4"/><ellipse cx="39" cy="18" rx="4.5" ry="11" fill="#fffaf0" stroke="#151210" stroke-width="2.4"/><ellipse cx="25" cy="18" rx="2" ry="6.5" fill="#e8a49c"/><ellipse cx="39" cy="18" rx="2" ry="6.5" fill="#e8a49c"/><circle cx="32" cy="39" r="14" fill="#fffaf0" stroke="#151210" stroke-width="2.5"/><circle cx="27" cy="37" r="2.2" fill="#151210"/><circle cx="37" cy="37" r="2.2" fill="#151210"/><path d="M30 42h4l-2 2.5z" fill="#c13c23"/></svg>`
+      };
+      return `<span class="av-ring ${sizeClass}" aria-hidden="true">${faces[id] || faces.you}</span>`;
+    }
+
+    function crownSvg() {
+      return `<svg width="26" height="20" viewBox="0 0 32 24" fill="none" aria-hidden="true"><path d="M3 19 6 6l6 6 4-9 4 9 6-6 3 13H3Z" fill="#ecb94b" stroke="#151210" stroke-width="2.5" stroke-linejoin="round"/><rect x="4" y="19" width="24" height="3.5" rx="1.5" fill="#c13c23" stroke="#151210" stroke-width="2"/></svg>`;
+    }
+
+    function iconSvg(name) {
+      const paths = {
+        check: `<path d="M20 6 9 17l-5-5"/>`,
+        lock: `<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`,
+        crosshair: `<circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>`,
+        arrow: `<path d="M5 12h14M13 5l7 7-7 7"/>`,
+        spark: `<path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/>`,
+        eye: `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>`,
+        search: `<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>`,
+        copy: `<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>`,
+        flip: `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
+        clap: `<path d="M7 14 4 9a2 2 0 0 1 3.4-2L10 11"/><path d="M10 11 8 5a2 2 0 0 1 3.7-1.4L14 10"/><path d="M14 10l1-4a2 2 0 0 1 3.8 1.2L17 15a6 6 0 0 1-10 3l-2-3"/>`
+      };
+      return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.spark}</svg>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    const synth = (() => {
+      let enabled = false, ctx = null, master = null, noiseBuf = null;
+      function ensureContext() {
+        if (!window.AudioContext && !window.webkitAudioContext) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = 0.42;
+          master.connect(ctx.destination);
+          noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.24), ctx.sampleRate);
+          const ch = noiseBuf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+        }
+        return ctx;
+      }
+      function emit(cue, step = 0) {
+        if (!ctx || !master || !noiseBuf) return;
+        const now = ctx.currentTime;
+        const tone = (freq, delay, dur, vol, end = freq, type = "triangle") => {
+          const t = now + delay;
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, end), t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g).connect(master);
+          osc.start(t);
+          osc.stop(t + dur + 0.015);
+        };
+        const brush = (delay, dur, hz) => {
+          const t = now + delay;
+          const src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+          src.buffer = noiseBuf;
+          flt.type = "bandpass";
+          flt.frequency.setValueAtTime(hz, t);
+          flt.frequency.exponentialRampToValueAtTime(hz * 0.42, t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(flt).connect(g).connect(master);
+          src.start(t);
+          src.stop(t + dur + 0.01);
+        };
+        switch (cue) {
+          case "touch": tone(420, 0, 0.04, 0.14, 175, "sine"); brush(0, 0.028, 3100); break;
+          case "pick": brush(0, 0.075, 3600); tone(580, 0.01, 0.07, 0.09, 710, "triangle"); break;
+          case "seal": brush(0, 0.08, 1700); tone(190, 0, 0.14, 0.36, 62, "sine"); tone(680, 0.032, 0.09, 0.1, 520, "triangle"); break;
+          case "arrive": { const base = 440 * Math.pow(2, (step * 2) / 12); tone(base, 0, 0.16, 0.12, base * 1.01, "sine"); break; }
+          case "combo": {
+            const semis = [0, 2, 4, 7, 9, 12, 14][Math.min(step, 6)];
+            const hz = 329.63 * Math.pow(2, semis / 12);
+            tone(120, 0, 0.07, 0.26, 55, "sine");
+            tone(hz, 0.02, 0.24, 0.2, hz * 1.005, "triangle");
+            tone(hz * 1.5, 0.035, 0.18, 0.1, hz * 1.5, "sine");
+            break;
+          }
+          case "flip": brush(0, 0.11, 2800); tone(523.25, 0.04, 0.14, 0.12, 659.25, "triangle"); break;
+          case "crown": [392, 493.88, 587.33, 783.99].forEach((hz, i) => tone(hz, i * 0.08, 0.34, 0.15, hz, "triangle")); break;
+          case "slot": tone(280 + (step % 5) * 65, 0, 0.035, 0.1, 210, "square"); break;
+        }
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) {
+            const c = ensureContext();
+            if (c) {
+              if (c.state === "running") emit("arrive", 2);
+              else c.resume().then(() => { if (enabled) emit("arrive", 2); }).catch(() => {});
+            }
+          }
+          return enabled;
+        },
+        play(cue, step = 0) {
+          if (!enabled) return;
+          const c = ensureContext();
+          if (!c) return;
+          if (c.state === "running") emit(cue, step);
+          else {
+            const queuedAt = performance.now();
+            c.resume().then(() => { if (enabled && performance.now() - queuedAt < 220) emit(cue, step); }).catch(() => {});
+          }
+        }
+      };
+    })();
+
+    const particles = (() => {
+      const grainCanvas = document.getElementById("grain-canvas");
+      const fxCanvas = document.getElementById("fx-canvas");
+      const gCtx = grainCanvas.getContext("2d");
+      const fCtx = fxCanvas.getContext("2d");
+      let w = 0, h = 0;
+      let grainOn = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const motes = [], bursts = [];
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        [grainCanvas, fxCanvas].forEach(c => {
+          c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
+          c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      for (let i = 0; i < 40; i++) {
+        motes.push({ x: Math.random() * 1440, y: Math.random() * 900, r: 0.9 + Math.random() * 1.8, vx: (Math.random() - 0.5) * 0.22, vy: -0.08 - Math.random() * 0.2, a: 0.08 + Math.random() * 0.15, tint: i % 5 === 0 ? "verm" : i % 3 === 0 ? "gold" : "ink" });
+      }
+      function burst(x, y, count = 20, palette = ["#c13c23", "#ecb94b", "#1c1916"]) {
+        if (!grainOn) return;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 2.2 + Math.random() * 5.0;
+          bursts.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 2.2, size: 3 + Math.random() * 4.5, rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.22, life: 1, color: palette[i % palette.length] });
+        }
+      }
+      function burstCenter(el, count = 22, palette) {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, count, palette);
+      }
+      function tick() {
+        gCtx.clearRect(0, 0, w, h);
+        fCtx.clearRect(0, 0, w, h);
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (grainOn) {
+          for (const m of motes) {
+            m.x += m.vx; m.y += m.vy;
+            if (m.y < -10) { m.y = h + 10; m.x = Math.random() * w; }
+            if (m.x < -10) m.x = w + 10;
+            if (m.x > w + 10) m.x = -10;
+            gCtx.fillStyle = m.tint === "verm" ? (dark ? `rgba(236,90,55,${m.a})` : `rgba(193,60,35,${m.a})`) : m.tint === "gold" ? (dark ? `rgba(236,185,75,${m.a})` : `rgba(168,122,34,${m.a})`) : (dark ? `rgba(242,232,214,${m.a * 0.7})` : `rgba(28,25,22,${m.a * 0.7})`);
+            gCtx.beginPath(); gCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2); gCtx.fill();
+          }
+        }
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx; b.y += b.vy; b.vy += 0.16; b.rot += b.vrot; b.life -= 0.025;
+          if (b.life <= 0) { bursts.splice(i, 1); continue; }
+          fCtx.save(); fCtx.globalAlpha = Math.max(0, b.life); fCtx.translate(b.x, b.y); fCtx.rotate(b.rot); fCtx.fillStyle = b.color; fCtx.fillRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.68); fCtx.restore();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+      return {
+        burst, burstCenter, isOn: () => grainOn,
+        toggle() { grainOn = !grainOn; document.documentElement.setAttribute("data-motion", grainOn ? "full" : "reduced"); return grainOn; }
+      };
+    })();
+
+    function playerName(id) { const p = PLAYERS.find(x => x.id === id); return p ? p.name : id; }
+
+    function buildRoundOptions(card, playerBluffText, seed = 1, forceCoauthor = false) {
+      const truthNorm = normalizeAnswer(card.answer);
+      const userClean = cleanBluff(playerBluffText);
+      const userText = userClean.ok ? userClean.text : card.quickSeeds[0];
+      const userNorm = normalizeAnswer(userText);
+      const exactTruth = userNorm === truthNorm;
+      const map = new Map();
+      map.set(truthNorm, { id: "opt-truth", text: card.answer, normalized: truthNorm, truth: true, authors: exactTruth ? ["you"] : [], voters: [] });
+      if (!exactTruth) map.set(userNorm, { id: "opt-you", text: userText, normalized: userNorm, truth: false, authors: ["you"], voters: [] });
+      card.bluffs.forEach((b, idx) => {
+        const text = forceCoauthor && idx === 0 && !exactTruth ? userText : b.text;
+        const norm = normalizeAnswer(text);
+        const existing = map.get(norm);
+        if (existing) { if (!existing.authors.includes(b.author)) existing.authors.push(b.author); }
+        else map.set(norm, { id: `opt-${b.author}`, text, normalized: norm, truth: false, authors: [b.author], voters: [] });
+      });
+      const options = deterministicShuffle([...map.values()], seed + card.key.length).map((opt, idx) => ({
+        ...opt, letter: String.fromCharCode(65 + idx), own: opt.authors.includes("you")
+      }));
+      return { options, exactTruth, userText, userNorm };
+    }
+
+    function simulateNpcVotes(options, userVoteId, seed = 1, markId = "") {
+      options.forEach(o => { o.voters = []; });
+      if (userVoteId) {
+        const picked = options.find(o => o.id === userVoteId);
+        if (picked && !picked.own) picked.voters.push("you");
+      }
+      const npcs = PLAYERS.filter(p => p.id !== "you");
+      const userOpt = options.find(o => o.own && !o.truth);
+      const truthOpt = options.find(o => o.truth);
+      npcs.forEach((npc, i) => {
+        const eligible = options.filter(o => !o.authors.includes(npc.id));
+        if (!eligible.length) return;
+        const hash = (seed * 17 + i * 31 + npc.name.length * 7) % 10;
+        let choice = null;
+        if (userOpt && !userOpt.authors.includes(npc.id)) {
+          if (npc.id === markId && hash < 6) choice = userOpt;
+          else if ((i === 0 && hash < 7) || (i === 2 && hash % 2 === 0) || (i === 4 && hash < 5)) choice = userOpt;
+        }
+        if (!choice && truthOpt && !truthOpt.authors.includes(npc.id) && hash >= 7) choice = truthOpt;
+        if (!choice) choice = eligible[(seed + i * 3) % eligible.length];
+        choice.voters.push(npc.id);
+      });
+      const deltas = Object.fromEntries(PLAYERS.map(p => [p.id, 0]));
+      const reasons = Object.fromEntries(PLAYERS.map(p => [p.id, []]));
+      for (const opt of options) {
+        if (opt.truth) {
+          for (const a of opt.authors) { deltas[a] += 2; reasons[a].push("Wrote exact truth +2"); }
+          for (const v of opt.voters) { deltas[v] += 2; reasons[v].push("Found the truth +2"); }
+        } else {
+          for (const v of opt.voters) reasons[v].push(`Fooled by ${opt.authors.map(playerName).join(" & ")}`);
+          for (const a of opt.authors) {
+            if (opt.voters.length > 0) {
+              deltas[a] += opt.voters.length;
+              reasons[a].push(`${opt.authors.length > 1 ? "Shared bluff · " : ""}Fooled ${opt.voters.map(playerName).join(", ")} +${opt.voters.length}`);
+            } else reasons[a].push("Nobody bit");
+          }
+        }
+      }
+      return { deltas, reasons };
+    }
+
+    function scoreRailHtml(scores, deltas = null, doneIds = [], viewerId = "you") {
+      const sorted = [...PLAYERS].sort((a, b) => (scores[b.id] - scores[a.id]) || (a.seat - b.seat));
+      return `<div class="score-rail" role="group" aria-label="Table totals">
+        ${sorted.map(p => {
+          const d = deltas ? deltas[p.id] : 0;
+          return `<div class="score-pill ${p.id === viewerId ? "is-you" : ""} ${doneIds.includes(p.id) ? "is-done" : ""}" data-pid="${p.id}">
+            ${avatarSvg(p.id, "sm")}
+            <div class="score-pill-meta"><b>${escapeHtml(p.name)}</b><small>${scores[p.id]} pts</small></div>
+            ${d > 0 ? `<span class="delta-pop">+${d}</span>` : ""}
+          </div>`;
+        }).join("")}
+      </div>`;
+    }
+
+    function triggerHitstop(targetEl, ms, shake = true) {
+      if (!targetEl || ms <= 0 || !particles.isOn()) return;
+      targetEl.classList.add("hitstop-frozen");
+      setTimeout(() => {
+        targetEl.classList.remove("hitstop-frozen");
+        if (shake) { targetEl.classList.remove("shake-hit"); void targetEl.offsetWidth; targetEl.classList.add("shake-hit"); }
+      }, ms);
+    }
+
+    function spawnFloater(container, text, gold = false) {
+      if (!container) return;
+      const div = document.createElement("div");
+      div.className = `score-floater ${gold ? "gold" : ""}`;
+      div.textContent = text;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 1100);
+    }
+    /* DIRECTION 01 · BROADSIDE HITSTOP */
+    const d1 = (() => {
+      const hitstopModes = [65, 80, 50, 0];
+      let hsIdx = 0;
+      const state = {
+        cardIdx: 0, round: 1, phase: "writing", draft: "", mark: "barnaby",
+        options: [], exactTruth: false, selectedId: null,
+        scores: Object.fromEntries(PLAYERS.map(p => [p.id, p.baseScore])),
+        deltas: null, reasons: null, comboLog: "Ready to deal"
+      };
+      const mount = document.getElementById("mount-d1");
+
+      function runComboSequence() {
+        const hs = hitstopModes[hsIdx];
+        const stage = document.getElementById("d1-stage-card");
+        const multEl = document.getElementById("d1-combo-mult");
+        const logEl = document.getElementById("d1-combo-log");
+        const steps = [];
+        const ownOpt = state.options.find(o => o.own && !o.truth);
+        const picked = state.options.find(o => o.id === state.selectedId);
+        if (state.exactTruth) steps.push({ label: "EXACT TRUTH +2", pts: 2, gold: true });
+        if (picked && picked.truth) steps.push({ label: "FOUND TRUTH +2", pts: 2, gold: true });
+        if (ownOpt) ownOpt.voters.forEach((vid, i) => steps.push({ label: `FOOLED ${playerName(vid).toUpperCase()} +1 (x${i + 1})`, pts: 1, gold: false }));
+        if (!steps.length) {
+          synth.play("flip", 0);
+          if (logEl) logEl.textContent = "Tough crowd — 0 pts this hand";
+          return;
+        }
+        let running = 0;
+        steps.forEach((st, idx) => {
+          setTimeout(() => {
+            running += st.pts;
+            synth.play("combo", idx);
+            triggerHitstop(stage, hs, true);
+            spawnFloater(stage, st.label, st.gold);
+            particles.burstCenter(stage, st.gold ? 26 : 16, st.gold ? ["#ecb94b", "#24543f", "#fffaf0"] : ["#c13c23", "#ecb94b", "#1c1916"]);
+            if (multEl) { multEl.textContent = `+${running}`; multEl.classList.remove("pop"); void multEl.offsetWidth; multEl.classList.add("pop"); }
+            if (logEl) logEl.textContent = st.label;
+            state.comboLog = st.label;
+          }, idx * 420);
+        });
+      }
+
+      function render() {
+        const card = REAL_DECK[state.cardIdx];
+        const hs = hitstopModes[hsIdx];
+        document.getElementById("d1-hitstop-cycle").textContent = `Hitstop: ${hs}ms`;
+
+        let stageHtml = "";
+        if (state.phase === "writing") {
+          stageHtml = `
+            <div class="paper-card verm-shadow floater-layer" id="d1-stage-card">
+              <div class="prompt-top">
+                <span>Prompt 0${state.round} · ${escapeHtml(card.category)}</span>
+                <span class="stamp stamp-ink">No Timer</span>
+              </div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              <div class="prompt-foot"><span>6 players at table</span><span>+2 truth · +1 per fool</span></div>
+              <div style="margin-top:14px;">
+                <label for="d1-bluff" style="display:flex;justify-content:space-between;font:800 0.72rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:0.09em;margin-bottom:6px;color:#171b1f;">
+                  <span>Write your bluff</span>
+                  <span id="d1-char-count">${state.draft.length} / 180</span>
+                </label>
+                <textarea id="d1-bluff" class="bluff-input" maxlength="180" placeholder="Sound like a dusty encyclopedia entry...">${escapeHtml(state.draft)}</textarea>
+                <div class="seed-row" aria-label="Quick bluff ideas">
+                  ${card.quickSeeds.map((s, i) => `<button type="button" class="seed-chip" data-d1-seed="${i}">Quick bluff ${i + 1}</button>`).join("")}
+                  <button type="button" class="seed-chip" id="d1-fill-truth">Test Exact Truth (+2)</button>
+                </div>
+              </div>
+              <div class="mark-box">
+                <p class="mark-title">${iconSvg("crosshair")} Private Mark: Who will bite?</p>
+                <div class="mark-grid">
+                  ${PLAYERS.filter(p => p.id !== "you").map(p => `
+                    <button type="button" class="mark-btn" data-d1-mark="${p.id}" aria-pressed="${state.mark === p.id}">
+                      ${avatarSvg(p.id, "sm")}<span>${escapeHtml(p.name)}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+              <div style="margin-top:14px;">
+                <button type="button" class="btn btn-primary btn-full" id="d1-seal-btn">
+                  ${iconSvg("lock")} Seal Bluff with Wax Stamp (${hs}ms hitstop)
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (state.phase === "voting") {
+          stageHtml = `
+            <div class="paper-card gold-shadow floater-layer" id="d1-stage-card">
+              <div class="prompt-top">
+                <span>Round ${state.round} · Blind Ballot</span>
+                <span class="stamp stamp-gold">${state.exactTruth ? "You Wrote Truth!" : "Pick the Truth"}</span>
+              </div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              ${state.exactTruth ? `<div class="norm-diff" style="background:#e0e9d9;color:#1b4332;border-color:#24543f;"><strong>Exact truth match!</strong> Per Poppycock rules (<code>convex/game.ts:451</code>), you earn +2 points and sit this vote out.</div>` : ""}
+              <div class="ballot-stack" role="radiogroup" aria-label="Blind answers">
+                ${state.options.map(opt => {
+                  const sel = state.selectedId === opt.id;
+                  return `
+                    <button type="button" class="ballot-opt ${opt.own ? "own-card" : ""} ${sel ? "selected" : ""}" data-d1-opt="${opt.id}" ${opt.own || state.exactTruth ? "disabled" : ""} role="radio" aria-checked="${sel}">
+                      <span class="opt-letter">${opt.letter}</span>
+                      <div>
+                        <div class="opt-text">${escapeHtml(opt.normalized)}</div>
+                        <div class="opt-sub">${opt.own ? "Your bluff — cannot self-vote" : sel ? "Selected — ready to stamp" : "Blind uniform casing"}</div>
+                      </div>
+                      <span aria-hidden="true">${sel ? iconSvg("check") : ""}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d1-vote-btn" ${!state.exactTruth && !state.selectedId ? "disabled" : ""}>
+                ${iconSvg("lock")} ${state.exactTruth ? "Reveal Answers & Run Combo Tally" : "Lock Vote & Trigger Hitstop Reveal"}
+              </button>
+            </div>
+          `;
+        } else {
+          const myDelta = state.deltas.you;
+          const ownOpt = state.options.find(o => o.own && !o.truth);
+          const fooled = ownOpt ? ownOpt.voters : [];
+          const markHit = state.mark && fooled.includes(state.mark);
+          stageHtml = `
+            <div class="paper-card verm-shadow floater-layer" id="d1-stage-card">
+              <div class="combo-meter">
+                <div class="combo-readout">
+                  <span style="font:700 0.7rem/1 var(--mono);text-transform:uppercase;letter-spacing:0.1em;color:#a6b2b9;">Round Tally</span>
+                  <span class="combo-mult" id="d1-combo-mult">+${myDelta}</span>
+                </div>
+                <div class="combo-step-log" id="d1-combo-log">${escapeHtml(state.comboLog)}</div>
+              </div>
+              <div class="prompt-top">
+                <span>Round ${state.round} Revealed</span>
+                <span class="stamp stamp-truth">Truth + Source</span>
+              </div>
+              <h2 class="prompt-q" style="font-size:1.42rem;">${escapeHtml(card.answer)}</h2>
+              <div class="citation-slip"><strong>${escapeHtml(card.source.title)}</strong>${escapeHtml(card.source.note)}</div>
+              ${state.mark ? `<div class="norm-diff" style="background:${markHit ? "#e0e9d9" : "rgba(23,27,31,0.06)"};color:${markHit ? "#1b4332" : "#171b1f"};">${iconSvg("crosshair")} <strong>Private Mark (${escapeHtml(playerName(state.mark))}):</strong> ${state.exactTruth ? "Skipped because you wrote the exact truth." : markHit ? `Called it! ${escapeHtml(playerName(state.mark))} bought your bluff.` : `${escapeHtml(playerName(state.mark))} didn't take the bait.`}</div>` : ""}
+              <div class="ballot-stack">
+                ${state.options.map(opt => `
+                  <div class="ballot-opt ${opt.truth ? "truth-card" : opt.voters.length ? "fooled-card" : ""}" style="cursor:default;">
+                    <span class="opt-letter">${opt.letter}</span>
+                    <div>
+                      <div class="opt-text">${escapeHtml(opt.text)}</div>
+                      <div class="opt-sub">
+                        ${opt.truth ? `<span class="stamp stamp-truth">The Truth (+2)</span>` : `<span class="stamp stamp-ink">By ${escapeHtml(opt.authors.map(playerName).join(" & "))}</span>`}
+                        <span>${opt.voters.length ? `${opt.truth ? "Found by" : "Fooled"} ${escapeHtml(opt.voters.map(playerName).join(", "))}` : "No votes"}</span>
+                      </div>
+                    </div>
+                    <strong style="font:800 0.9rem/1 var(--mono);color:${opt.truth ? "#1b4332" : opt.voters.length ? "#9c2914" : "var(--card-muted)"};">${opt.truth ? "+2" : opt.voters.length ? `+${opt.voters.length}` : "0"}</strong>
+                  </div>
+                `).join("")}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+                <button type="button" class="btn btn-gold" style="flex:1;" id="d1-replay-combo">${iconSvg("spark")} Replay Combo Tally</button>
+                <button type="button" class="btn btn-primary" style="flex:1;" id="d1-next-round">${iconSvg("arrow")} Deal Next Round</button>
+              </div>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          ${scoreRailHtml(state.scores, state.phase === "reveal" ? state.deltas : null)}
+          <div class="play-grid">
+            <div>${stageHtml}</div>
+            <aside class="note-box">
+              <h3>Balatro Juice Telemetry</h3>
+              <p style="margin:0;font-size:0.86rem;color:var(--muted);">Every physical lock separates <em>hover float</em>, <em>commit hitstop</em>, and <em>harmonic combo payout</em> so Poppycock feels like a rigged wooden card table.</p>
+              <div class="note-row"><span>Hitstop Freeze</span><strong>${hs} ms</strong></div>
+              <div class="note-row"><span>Combo Pitch Ramp</span><strong>+2 semitones / fool</strong></div>
+              <div class="note-row"><span>Scoring Rule</span><strong>+2 truth · +1 / fooled</strong></div>
+              <div class="note-row"><span>Real Catalog Card</span><strong><code>${escapeHtml(card.key)}</code></strong></div>
+            </aside>
+          </div>
+        `;
+        bind();
+      }
+
+      function bind() {
+        const ta = document.getElementById("d1-bluff");
+        if (ta) ta.addEventListener("input", e => {
+          state.draft = e.target.value;
+          const c = document.getElementById("d1-char-count");
+          if (c) c.textContent = `${state.draft.length} / 180`;
+        });
+        mount.querySelectorAll("[data-d1-seed]").forEach(btn => btn.addEventListener("click", () => {
+          state.draft = REAL_DECK[state.cardIdx].quickSeeds[Number(btn.dataset.d1Seed)];
+          synth.play("pick"); render();
+        }));
+        const ft = document.getElementById("d1-fill-truth");
+        if (ft) ft.addEventListener("click", () => { state.draft = REAL_DECK[state.cardIdx].answer; synth.play("pick"); render(); });
+        mount.querySelectorAll("[data-d1-mark]").forEach(btn => btn.addEventListener("click", () => {
+          state.mark = state.mark === btn.dataset.d1Mark ? "" : btn.dataset.d1Mark;
+          synth.play("touch"); render();
+        }));
+        const sb = document.getElementById("d1-seal-btn");
+        if (sb) sb.addEventListener("click", () => {
+          const card = REAL_DECK[state.cardIdx];
+          state.draft = state.draft.trim() || card.quickSeeds[0];
+          const built = buildRoundOptions(card, state.draft, state.round * 7 + state.cardIdx);
+          state.options = built.options; state.exactTruth = built.exactTruth; state.selectedId = null;
+          synth.play("seal");
+          particles.burstCenter(sb, 20, ["#c13c23", "#ecb94b", "#151210"]);
+          triggerHitstop(document.getElementById("d1-stage-card"), hitstopModes[hsIdx], true);
+          setTimeout(() => { state.phase = "voting"; render(); }, Math.max(80, hitstopModes[hsIdx] + 40));
+        });
+        mount.querySelectorAll("[data-d1-opt]").forEach(btn => btn.addEventListener("click", () => {
+          state.selectedId = btn.dataset.d1Opt; synth.play("pick"); render();
+        }));
+        const vb = document.getElementById("d1-vote-btn");
+        if (vb) vb.addEventListener("click", () => {
+          const res = simulateNpcVotes(state.options, state.selectedId, state.round * 11 + state.cardIdx, state.mark);
+          state.deltas = res.deltas; state.reasons = res.reasons;
+          PLAYERS.forEach(p => { state.scores[p.id] += res.deltas[p.id]; });
+          state.phase = "reveal"; state.comboLog = "Tallying hooks...";
+          render(); runComboSequence();
+        });
+        const rb = document.getElementById("d1-replay-combo");
+        if (rb) rb.addEventListener("click", runComboSequence);
+        const nb = document.getElementById("d1-next-round");
+        if (nb) nb.addEventListener("click", () => {
+          state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length;
+          state.round = state.round >= 6 ? 1 : state.round + 1;
+          state.phase = "writing"; state.draft = ""; state.selectedId = null;
+          synth.play("flip"); render();
+        });
+      }
+
+      document.getElementById("d1-next-prompt").addEventListener("click", () => {
+        state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length;
+        state.phase = "writing"; state.draft = ""; synth.play("flip"); render();
+      });
+      document.getElementById("d1-hitstop-cycle").addEventListener("click", () => {
+        hsIdx = (hsIdx + 1) % hitstopModes.length; synth.play("touch"); render();
+      });
+      render();
+      return { render };
+    })();
+
+    /* DIRECTION 02 · HONKISH TABLE CHOREOGRAPHY */
+    const d2 = (() => {
+      const state = {
+        cardIdx: 2, phase: "writing", draft: "", arrived: new Set(["barnaby"]),
+        options: [], exactTruth: false, selectedId: null,
+        scores: Object.fromEntries(PLAYERS.map(p => [p.id, p.baseScore])),
+        deltas: null, crownedIds: [], slotText: "Shuffling blind hand...",
+        lastReaction: "Tap any reaction below to toss it onto the table"
+      };
+      const mount = document.getElementById("mount-d2");
+
+      function avatarWithRing(pid, pct, statusLabel, crowned) {
+        const C = 2 * Math.PI * 24;
+        const offset = C * (1 - pct);
+        const stroke = crowned ? "#ecb94b" : pct >= 1 ? "#2e7d52" : "#c13c23";
+        return `
+          <div class="seat-tile ${pct >= 1 ? "arrived" : ""} ${crowned ? "crowned" : ""}" data-d2-seat="${pid}">
+            ${crowned ? `<div class="crown-drop">${crownSvg()}</div>` : ""}
+            <div class="av-ring">
+              <svg class="av-progress" viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="24" stroke="rgba(128,128,128,0.22)" stroke-dasharray="${C}" stroke-dashoffset="0"/>
+                <circle cx="28" cy="28" r="24" stroke="${stroke}" stroke-dasharray="${C}" stroke-dashoffset="${offset}"/>
+              </svg>
+              ${avatarSvg(pid)}
+            </div>
+            <b style="font-size:0.84rem;">${escapeHtml(playerName(pid))}</b>
+            <span class="seat-status">${escapeHtml(statusLabel)}</span>
+            <small style="font:700 0.7rem/1 var(--mono);color:var(--muted);">${state.scores[pid]} pts${state.phase === "reveal" && state.deltas[pid] ? ` (+${state.deltas[pid]})` : ""}</small>
+          </div>
+        `;
+      }
+
+      function triggerArrivalWave() {
+        ["duchess", "sherlock", "otto", "clover"].forEach((pid, idx) => {
+          setTimeout(() => { state.arrived.add(pid); synth.play("arrive", idx + 1); render(); }, idx * 260);
+        });
+      }
+
+      function fireReaction(label) {
+        synth.play("touch");
+        state.lastReaction = `You tossed "${label}" across the table`;
+        const tiles = mount.querySelectorAll(".seat-tile");
+        if (tiles.length) {
+          const target = tiles[Math.floor(Math.random() * tiles.length)];
+          const tag = document.createElement("span");
+          tag.className = "react-burst"; tag.textContent = label;
+          target.appendChild(tag);
+          particles.burstCenter(target, 10, ["#c13c23", "#ecb94b"]);
+          setTimeout(() => tag.remove(), 950);
+        }
+        const log = document.getElementById("d2-react-log");
+        if (log) log.textContent = state.lastReaction;
+      }
+
+      function runSlotSpin(nextPhase) {
+        state.phase = "spinning";
+        const words = ["Checking duplicates...", "Hiding authors...", "Shuffling blind hand...", "Sealing deck..."];
+        render();
+        words.forEach((w, i) => setTimeout(() => {
+          state.slotText = w; synth.play("slot", i);
+          const el = document.getElementById("d2-slot-word"); if (el) el.textContent = w;
+        }, i * 180));
+        setTimeout(() => {
+          state.phase = nextPhase;
+          synth.play(nextPhase === "reveal" ? "crown" : "flip");
+          render();
+          if (nextPhase === "reveal") {
+            const firstCrown = mount.querySelector(".seat-tile.crowned");
+            if (firstCrown) particles.burstCenter(firstCrown, 28, ["#ecb94b", "#c13c23", "#fffaf0"]);
+          }
+        }, words.length * 180 + 110);
+      }
+
+      function render() {
+        const card = REAL_DECK[state.cardIdx];
+        const seatsHtml = `<div class="honkish-table" aria-label="Live table presence rings">${PLAYERS.map(p => {
+          const done = state.arrived.has(p.id);
+          const pct = state.phase === "reveal" ? 1 : done ? 1 : p.id === "you" && state.draft.length > 0 ? Math.min(0.85, state.draft.length / 60) : 0.28;
+          const status = state.phase === "reveal" ? (state.deltas[p.id] > 0 ? `+${state.deltas[p.id]} pts` : "0 pts") : done ? (state.phase === "voting" ? "Vote locked" : "Bluff in") : (state.phase === "voting" ? "Reading..." : "Typing...");
+          return avatarWithRing(p.id, pct, status, state.phase === "reveal" && state.crownedIds.includes(p.id));
+        }).join("")}</div>`;
+
+        let bodyHtml = "";
+        if (state.phase === "writing") {
+          bodyHtml = `
+            <div class="paper-card">
+              <div class="prompt-top"><span>${escapeHtml(card.category)} · ${state.arrived.size} of 6 rings closed</span><span class="stamp stamp-ink">Honkish Presence</span></div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              <div style="margin-top:12px;">
+                <textarea id="d2-bluff" class="bluff-input" maxlength="180" placeholder="Type to watch your own arrival ring fill...">${escapeHtml(state.draft)}</textarea>
+                <div class="seed-row">${card.quickSeeds.map((s, i) => `<button type="button" class="seed-chip" data-d2-seed="${i}">Quick bluff ${i + 1}</button>`).join("")}</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+                <button type="button" class="btn btn-primary" style="flex:2;" id="d2-submit">${iconSvg("lock")} Lock Bluff &amp; Spin Ballot</button>
+                <button type="button" class="btn btn-sm" style="flex:1;" id="d2-wave-btn">Fill Rings</button>
+              </div>
+            </div>
+          `;
+        } else if (state.phase === "spinning") {
+          bodyHtml = `<div class="slot-reel" role="status" aria-live="polite"><p style="margin:0 0 6px;font:700 0.7rem/1 var(--mono);text-transform:uppercase;letter-spacing:0.14em;color:#a6b2b9;">Honkish Suspense Bridge</p><div class="slot-word" id="d2-slot-word">${escapeHtml(state.slotText)}</div></div>`;
+        } else if (state.phase === "voting") {
+          bodyHtml = `
+            <div class="paper-card gold-shadow">
+              <div class="prompt-top"><span>${state.arrived.size} of 6 votes locked</span><span class="stamp stamp-gold">Find the Truth</span></div>
+              <h2 class="prompt-q" style="font-size:1.35rem;">${escapeHtml(card.question)}</h2>
+              <div class="ballot-stack">
+                ${state.options.map(opt => {
+                  const sel = state.selectedId === opt.id;
+                  return `<button type="button" class="ballot-opt ${opt.own ? "own-card" : ""} ${sel ? "selected" : ""}" data-d2-opt="${opt.id}" ${opt.own ? "disabled" : ""}><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.normalized)}</div>${opt.own ? `<div class="opt-sub">Your bluff</div>` : ""}</div><span>${sel ? iconSvg("check") : ""}</span></button>`;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d2-lock-vote" ${!state.selectedId && !state.exactTruth ? "disabled" : ""}>${iconSvg("lock")} Lock Vote &amp; Drop Crown</button>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="paper-card verm-shadow">
+              <div class="prompt-top"><span>Crown Awarded to ${escapeHtml(state.crownedIds.map(playerName).join(" & "))}</span><span class="stamp stamp-truth">Truth Revealed</span></div>
+              <h2 class="prompt-q" style="font-size:1.4rem;">${escapeHtml(card.answer)}</h2>
+              <div class="citation-slip"><strong>${escapeHtml(card.source.title)}</strong>${escapeHtml(card.source.note)}</div>
+              <div class="ballot-stack">
+                ${state.options.map(opt => `<div class="ballot-opt ${opt.truth ? "truth-card" : ""}" style="cursor:default;"><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.text)}</div><div class="opt-sub">${opt.truth ? `<span class="stamp stamp-truth">Truth</span>` : `<span class="stamp stamp-ink">${escapeHtml(opt.authors.map(playerName).join(" & "))}</span>`}<span>${opt.voters.length ? `Picked by ${escapeHtml(opt.voters.map(playerName).join(", "))}` : "No bites"}</span></div></div></div>`).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d2-again">${iconSvg("arrow")} Play Another Honkish Round</button>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          <div class="play-grid">
+            <div>${seatsHtml}${bodyHtml}</div>
+            <aside class="note-box">
+              <h3>Table Reaction Physics</h3>
+              <p style="margin:0;font-size:0.86rem;color:var(--muted);">Waiting players stay connected without breaking untimed play. Tap a reaction pill to launch an SVG burst onto a friend’s seat.</p>
+              <div class="reaction-dock">
+                <button type="button" class="react-btn" data-d2-react="SUS">${iconSvg("eye")} Sus</button>
+                <button type="button" class="react-btn" data-d2-react="HMM">${iconSvg("search")} Hmm</button>
+                <button type="button" class="react-btn" data-d2-react="SOLD">${iconSvg("clap")} Sold!</button>
+                <button type="button" class="react-btn" data-d2-react="BOLD">${iconSvg("spark")} Bold</button>
+              </div>
+              <p id="d2-react-log" style="margin:4px 0 0;font:600 0.76rem/1.3 var(--mono);color:var(--gold-ink);">${escapeHtml(state.lastReaction)}</p>
+              <div class="note-row"><span>Honkish Ref 1</span><strong>Avatar arrival ring</strong></div>
+              <div class="note-row"><span>Honkish Ref 2</span><strong>Slot-spin bridge</strong></div>
+              <div class="note-row"><span>Honkish Ref 3</span><strong>Crown + numeric delta</strong></div>
+            </aside>
+          </div>
+        `;
+        bind();
+      }
+
+      function bind() {
+        const ta = document.getElementById("d2-bluff");
+        if (ta) ta.addEventListener("input", e => {
+          state.draft = e.target.value;
+          const tile = mount.querySelector('[data-d2-seat="you"] .av-progress circle:last-child');
+          if (tile) { const C = 2 * Math.PI * 24; tile.setAttribute("stroke-dashoffset", String(C * (1 - Math.min(0.95, Math.max(0.28, state.draft.length / 55))))); }
+        });
+        mount.querySelectorAll("[data-d2-seed]").forEach(b => b.addEventListener("click", () => { state.draft = REAL_DECK[state.cardIdx].quickSeeds[Number(b.dataset.d2Seed)]; synth.play("pick"); render(); }));
+        const wb = document.getElementById("d2-wave-btn"); if (wb) wb.addEventListener("click", triggerArrivalWave);
+        const sub = document.getElementById("d2-submit");
+        if (sub) sub.addEventListener("click", () => {
+          const card = REAL_DECK[state.cardIdx];
+          state.draft = state.draft.trim() || card.quickSeeds[0];
+          const built = buildRoundOptions(card, state.draft, state.cardIdx + 19);
+          state.options = built.options; state.exactTruth = built.exactTruth; state.selectedId = null;
+          state.arrived = new Set(["barnaby", "duchess"]);
+          synth.play("seal"); runSlotSpin("voting");
+        });
+        mount.querySelectorAll("[data-d2-opt]").forEach(b => b.addEventListener("click", () => { state.selectedId = b.dataset.d2Opt; synth.play("pick"); render(); }));
+        const lv = document.getElementById("d2-lock-vote");
+        if (lv) lv.addEventListener("click", () => {
+          const res = simulateNpcVotes(state.options, state.selectedId, state.cardIdx + 23);
+          state.deltas = res.deltas;
+          PLAYERS.forEach(p => { state.scores[p.id] += res.deltas[p.id]; });
+          const maxDelta = Math.max(...Object.values(res.deltas));
+          state.crownedIds = PLAYERS.filter(p => res.deltas[p.id] === maxDelta && maxDelta > 0).map(p => p.id);
+          if (!state.crownedIds.length) state.crownedIds = ["you"];
+          state.arrived = new Set(PLAYERS.map(p => p.id));
+          synth.play("seal"); runSlotSpin("reveal");
+        });
+        const ag = document.getElementById("d2-again");
+        if (ag) ag.addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; state.arrived = new Set(["barnaby"]); synth.play("flip"); render(); });
+        mount.querySelectorAll("[data-d2-react]").forEach(b => b.addEventListener("click", () => fireReaction(b.dataset.d2React)));
+      }
+
+      document.getElementById("d2-next-prompt").addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; state.arrived = new Set(["barnaby"]); synth.play("flip"); render(); });
+      document.getElementById("d2-simulate-rush").addEventListener("click", triggerArrivalWave);
+      render();
+      return { render };
+    })();
+
+    /* DIRECTION 03 · LETTERPRESS 3D FLIP CARDS */
+    const d3 = (() => {
+      const state = {
+        cardIdx: 1, phase: "writing", draft: "", forceCoauthor: false,
+        options: [], exactTruth: false, selectedId: null, flipped: new Set(),
+        scores: Object.fromEntries(PLAYERS.map(p => [p.id, p.baseScore])), deltas: null
+      };
+      const mount = document.getElementById("mount-d3");
+
+      function render() {
+        const card = REAL_DECK[state.cardIdx];
+        const liveNorm = normalizeAnswer(state.draft || card.quickSeeds[0]);
+        let mainHtml = "";
+        if (state.phase === "writing") {
+          mainHtml = `
+            <div class="paper-card">
+              <div class="prompt-top"><span>Archival Press Slip · ${escapeHtml(card.category)}</span><span class="stamp stamp-ink">Audit #2 &amp; #6 Lab</span></div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              <div style="margin-top:12px;">
+                <label for="d3-bluff" style="display:block;font:800 0.72rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:0.09em;margin-bottom:6px;color:#171b1f;">Compose with your own capitalization &amp; punctuation</label>
+                <textarea id="d3-bluff" class="bluff-input" maxlength="180" placeholder="Try an acronym like JPL, NASA, or HMS...">${escapeHtml(state.draft)}</textarea>
+                <div class="seed-row">${card.quickSeeds.map((s, i) => `<button type="button" class="seed-chip" data-d3-seed="${i}">Draft ${i + 1}</button>`).join("")}</div>
+              </div>
+              <div class="norm-diff">
+                <div><strong>Blind Voting View (<code>option.normalized</code>):</strong> <code id="d3-norm-preview">${escapeHtml(liveNorm)}</code></div>
+                <div style="margin-top:4px;"><strong>Proposed Reveal View (<code>option.text</code>):</strong> <code id="d3-orig-preview">${escapeHtml(state.draft.trim() || card.quickSeeds[0])}</code></div>
+                ${state.forceCoauthor ? `<div style="margin-top:5px;color:#a92f18;">Co-author merge test active: Barnaby will submit an identical bluff to demo shared credit.</div>` : ""}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:12px;" id="d3-deal-blind">${iconSvg("lock")} Press Blind Ballot Slips</button>
+            </div>
+          `;
+        } else if (state.phase === "voting") {
+          mainHtml = `
+            <div class="paper-card">
+              <div class="prompt-top"><span>Uniform Blind Slips (Zero Casing Tells)</span><span class="stamp stamp-gold">Vote Blind</span></div>
+              <h2 class="prompt-q" style="font-size:1.35rem;">${escapeHtml(card.question)}</h2>
+              <div class="ballot-stack">
+                ${state.options.map(opt => {
+                  const sel = state.selectedId === opt.id;
+                  return `<button type="button" class="ballot-opt ${opt.own ? "own-card" : ""} ${sel ? "selected" : ""}" data-d3-opt="${opt.id}" ${opt.own || state.exactTruth ? "disabled" : ""}><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.normalized)}</div><div class="opt-sub">${opt.own ? (opt.authors.length > 1 ? "Your bluff (merged with a co-author)" : "Your bluff — cannot vote") : "Normalized blind text"}</div></div><span>${sel ? iconSvg("check") : ""}</span></button>`;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d3-to-flip" ${!state.selectedId && !state.exactTruth ? "disabled" : ""}>${iconSvg("flip")} Enter 3D Card-Grouped Unmasking</button>
+            </div>
+          `;
+        } else {
+          const allFlipped = state.flipped.size >= state.options.length;
+          mainHtml = `
+            <div class="surface-card">
+              <div class="prompt-top" style="color:var(--gold-ink);">
+                <span>Tap Each Card to Unmask (${state.flipped.size}/${state.options.length})</span>
+                <button type="button" class="btn btn-sm btn-gold" id="d3-flip-all">${allFlipped ? "Reset Flips" : "Reveal All Cards"}</button>
+              </div>
+              <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);"><strong>Zero Multi-Voter Spoilers:</strong> Every voter who picked a card is stacked on its front face. Flip once to unmask the author and restore true capitalization (<code>option.text</code>).</p>
+              <div class="flip-grid">
+                ${state.options.map(opt => {
+                  const isFlipped = state.flipped.has(opt.id);
+                  return `
+                    <button type="button" class="flip-card ${isFlipped ? "flipped" : ""}" data-d3-flip="${opt.id}" aria-pressed="${isFlipped}">
+                      <div class="flip-face front">
+                        <div class="prompt-top" style="margin-bottom:6px;"><span>Card ${opt.letter} · ${opt.voters.length} ${opt.voters.length === 1 ? "voter" : "voters"}</span><span class="stamp stamp-ink">Tap to Unmask</span></div>
+                        <div class="opt-text" style="font-size:1.02rem;">“${escapeHtml(opt.normalized)}”</div>
+                        <div style="display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;">
+                          ${opt.voters.length ? opt.voters.map(v => `${avatarSvg(v, "sm")}<span style="font:700 0.78rem/1 var(--sans);">${escapeHtml(playerName(v))}</span>`).join("") : `<span style="font:600 0.76rem/1 var(--mono);color:var(--card-muted);">No one bit on this card</span>`}
+                        </div>
+                      </div>
+                      <div class="flip-face back ${opt.truth ? "is-truth" : "is-bluff"}">
+                        <div class="prompt-top" style="margin-bottom:6px;"><span class="stamp ${opt.truth ? "stamp-truth" : "stamp-verm"}">${opt.truth ? "THE TRUTH (+2)" : opt.authors.length > 1 ? `SHARED · ${escapeHtml(opt.authors.map(playerName).join(" & "))}` : `BLUFF · ${escapeHtml(opt.authors.map(playerName).join(" & "))}`}</span><span>True Casing Restored</span></div>
+                        <div class="opt-text" style="font-size:1.02rem;">“${escapeHtml(opt.text)}”</div>
+                        <div class="opt-sub" style="margin-top:8px;">${opt.truth ? `<span>${escapeHtml(card.source.title)}</span>` : `<span>${opt.voters.length ? `+${opt.voters.length}${opt.authors.length > 1 ? " each" : ""} for fooling ${escapeHtml(opt.voters.map(playerName).join(", "))}` : "0 pts — nobody fooled"}</span>`}</div>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:14px;" id="d3-next-round">${iconSvg("arrow")} Deal Next Letterpress Card</button>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          ${scoreRailHtml(state.scores, state.phase === "reveal" ? state.deltas : null)}
+          <div class="play-grid">
+            <div>${mainHtml}</div>
+            <aside class="note-box">
+              <h3>Why This Fixes Two Live Bugs</h3>
+              <p style="margin:0;font-size:0.85rem;color:var(--muted);"><strong>1. Audit #2 (Casing):</strong> Live <code>convex/game.ts:324</code> &amp; <code>605</code> return <code>option.normalized</code> even after reveal, mangling 200 proper-noun cards (e.g. <code>nasa</code>, <code>wwii</code>, <code>mp</code>). Here, blind voting stays lowercase and flipping restores <code>option.text</code>.</p>
+              <p style="margin:0;font-size:0.85rem;color:var(--muted);"><strong>2. Audit #6 (Spoiled Reading):</strong> Live <code>reveal.tsx:274</code> loops per vote in option order, spoiling multi-buyer bluffs after Vote #1. Grouping voters onto one card front doubles suspense.</p>
+            </aside>
+          </div>
+        `;
+        bind();
+      }
+
+      function bind() {
+        const ta = document.getElementById("d3-bluff");
+        if (ta) ta.addEventListener("input", e => {
+          state.draft = e.target.value;
+          const np = document.getElementById("d3-norm-preview"), op = document.getElementById("d3-orig-preview");
+          if (np) np.textContent = normalizeAnswer(state.draft || REAL_DECK[state.cardIdx].quickSeeds[0]);
+          if (op) op.textContent = state.draft.trim() || REAL_DECK[state.cardIdx].quickSeeds[0];
+        });
+        mount.querySelectorAll("[data-d3-seed]").forEach(b => b.addEventListener("click", () => { state.draft = REAL_DECK[state.cardIdx].quickSeeds[Number(b.dataset.d3Seed)]; synth.play("pick"); render(); }));
+        const db = document.getElementById("d3-deal-blind");
+        if (db) db.addEventListener("click", () => {
+          const card = REAL_DECK[state.cardIdx];
+          state.draft = state.draft.trim() || card.quickSeeds[0];
+          const built = buildRoundOptions(card, state.draft, state.cardIdx + 41, state.forceCoauthor);
+          state.options = built.options; state.exactTruth = built.exactTruth; state.selectedId = null; state.flipped = new Set(); state.phase = "voting";
+          synth.play("seal"); render();
+        });
+        mount.querySelectorAll("[data-d3-opt]").forEach(b => b.addEventListener("click", () => { state.selectedId = b.dataset.d3Opt; synth.play("pick"); render(); }));
+        const tf = document.getElementById("d3-to-flip");
+        if (tf) tf.addEventListener("click", () => {
+          const res = simulateNpcVotes(state.options, state.selectedId, state.cardIdx + 43);
+          state.deltas = res.deltas; PLAYERS.forEach(p => { state.scores[p.id] += res.deltas[p.id]; });
+          state.phase = "reveal"; synth.play("flip"); render();
+        });
+        mount.querySelectorAll("[data-d3-flip]").forEach(b => b.addEventListener("click", () => {
+          const id = b.dataset.d3Flip;
+          if (state.flipped.has(id)) state.flipped.delete(id);
+          else {
+            state.flipped.add(id);
+            const opt = state.options.find(o => o.id === id);
+            synth.play(opt && opt.truth ? "crown" : "flip");
+            if (opt && (opt.truth || opt.voters.length)) particles.burstCenter(b, opt.truth ? 24 : 14, opt.truth ? ["#24543f", "#ecb94b"] : ["#c13c23", "#ecb94b"]);
+          }
+          render();
+        }));
+        const fa = document.getElementById("d3-flip-all");
+        if (fa) fa.addEventListener("click", () => {
+          if (state.flipped.size >= state.options.length) state.flipped.clear();
+          else state.options.forEach(o => state.flipped.add(o.id));
+          synth.play("flip"); render();
+        });
+        const nr = document.getElementById("d3-next-round");
+        if (nr) nr.addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; state.forceCoauthor = false; synth.play("flip"); render(); });
+      }
+
+      document.getElementById("d3-next-prompt").addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; synth.play("flip"); render(); });
+      document.getElementById("d3-test-collision").addEventListener("click", () => { state.forceCoauthor = !state.forceCoauthor; state.phase = "writing"; synth.play("touch"); render(); });
+      render();
+      return { render };
+    })();
+    /* DIRECTION 04 · MARK & TELL METER + SVG DECEPTION GRAPH */
+    const d4 = (() => {
+      const state = {
+        cardIdx: 5, phase: "writing", draft: "", mark: "duchess",
+        options: [], exactTruth: false, selectedId: null,
+        scores: Object.fromEntries(PLAYERS.map(p => [p.id, p.baseScore])), deltas: null
+      };
+      const mount = document.getElementById("mount-d4");
+
+      function analyzePlausibility(text) {
+        const len = text.trim().length;
+        let score = 20;
+        const pills = [];
+        if (len >= 32 && len <= 115) { score += 35; pills.push({ label: "Deck cadence (32–115c)", ok: true }); }
+        else if (len > 0) { score += 12; pills.push({ label: len < 32 ? "Short — add 1 detail" : "Longer than deck p95", ok: false }); }
+        if (/\b(lol|haha|idk|something|stuff|butt|alien)\b/i.test(text)) { score -= 15; pills.push({ label: "Obvious joke tell", ok: false }); }
+        else if (len >= 18) { score += 20; pills.push({ label: "Dry deadpan tone", ok: true }); }
+        if (/\b(1[5-9]\d\d|20[0-2]\d|king|royal|wax|copper|parish|brass|fish|steam|stone|law|court|sailor|tax)\b/i.test(text) || text.split(/\s+/).length >= 6) {
+          score += 25; pills.push({ label: "Concrete noun anchor", ok: true });
+        }
+        return { score: Math.max(8, Math.min(100, score)), pills };
+      }
+
+      function buildDeceptionSvg(options) {
+        const W = 520, H = 290;
+        const leftIds = PLAYERS.map(p => p.id);
+        const rightNodes = [{ id: "TRUTH", label: "The Truth", truth: true }, ...PLAYERS.map(p => ({ id: p.id, label: p.name, truth: false }))];
+        const leftY = id => 28 + leftIds.indexOf(id) * 44;
+        const rightY = id => 24 + rightNodes.findIndex(n => n.id === id) * 38;
+        const edges = [];
+        options.forEach(opt => {
+          opt.voters.forEach(vid => {
+            if (opt.truth) edges.push({ from: vid, to: "TRUTH", truth: true, isMark: false });
+            else opt.authors.forEach(aid => edges.push({ from: vid, to: aid, truth: false, isMark: aid === "you" && vid === state.mark }));
+          });
+        });
+        return `
+          <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" role="img" aria-label="Deception graph showing who fooled whom">
+            <text x="14" y="14" font-family="monospace" font-size="10" font-weight="700" fill="#5a5247">VOTERS (WHO BIT)</text>
+            <text x="${W - 14}" y="14" text-anchor="end" font-family="monospace" font-size="10" font-weight="700" fill="#5a5247">HOOKED BY (AUTHOR / TRUTH)</text>
+            ${edges.map(e => {
+              const y1 = leftY(e.from) + 12, y2 = rightY(e.to) + 12;
+              const col = e.truth ? "#24543f" : e.isMark ? "#c13c23" : "#a87a22";
+              return `<path d="M 134 ${y1} C 245 ${y1}, 275 ${y2}, 372 ${y2}" fill="none" stroke="${col}" stroke-width="${e.isMark ? 3.5 : e.truth ? 2.4 : 2}" stroke-dasharray="${e.isMark ? "0" : e.truth ? "5 3" : "0"}" opacity="0.9"/><circle cx="372" cy="${y2}" r="${e.isMark ? 4.8 : 3.5}" fill="${col}"/>`;
+            }).join("")}
+            ${leftIds.map(id => {
+              const y = leftY(id), isMark = id === state.mark;
+              return `<g><rect x="14" y="${y}" width="118" height="26" rx="13" fill="${id === "you" ? "#ecb94b" : isMark ? "#fde6e0" : "#f6eedb"}" stroke="${isMark ? "#c13c23" : "#171b1f"}" stroke-width="1.6"/><text x="26" y="${y + 17}" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#171b1f">${escapeHtml(playerName(id))}${isMark ? " [MARK]" : ""}</text></g>`;
+            }).join("")}
+            ${rightNodes.map(n => {
+              const y = rightY(n.id);
+              return `<g><rect x="376" y="${y}" width="130" height="24" rx="12" fill="${n.truth ? "#e0e9d9" : n.id === "you" ? "#ecb94b" : "#fffaf0"}" stroke="${n.truth ? "#24543f" : "#171b1f"}" stroke-width="1.6"/><text x="388" y="${y + 16}" font-family="sans-serif" font-size="11.5" font-weight="700" fill="${n.truth ? "#1b4332" : "#171b1f"}">${escapeHtml(n.label)}</text></g>`;
+            }).join("")}
+          </svg>
+        `;
+      }
+
+      function render() {
+        const card = REAL_DECK[state.cardIdx];
+        const analysis = analyzePlausibility(state.draft);
+        const markPlayer = PLAYERS.find(p => p.id === state.mark);
+        let leftHtml = "";
+        if (state.phase === "writing") {
+          leftHtml = `
+            <div class="paper-card">
+              <div class="prompt-top"><span>${escapeHtml(card.category)} · Read Your Friends</span><span class="stamp stamp-verm">Target: ${markPlayer ? escapeHtml(markPlayer.name) : "None"}</span></div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              <div style="margin-top:12px;">
+                <textarea id="d4-bluff" class="bluff-input" maxlength="180" placeholder="Tailor your lie to ${markPlayer ? escapeHtml(markPlayer.name) : "the table"}...">${escapeHtml(state.draft)}</textarea>
+                <div class="seed-row">${card.quickSeeds.map((s, i) => `<button type="button" class="seed-chip" data-d4-seed="${i}">Seed ${i + 1}</button>`).join("")}</div>
+              </div>
+              <div style="margin-top:12px;">
+                <div style="display:flex;justify-content:space-between;font:700 0.72rem/1.2 var(--mono);text-transform:uppercase;color:#171b1f;"><span>Local Plausibility Read (Zero AI)</span><span id="d4-score-lbl">${analysis.score}%</span></div>
+                <div class="meter-track"><div class="meter-fill" id="d4-meter-fill" style="width:${analysis.score}%"></div></div>
+                <div class="tell-pills" id="d4-tells">${analysis.pills.map(pl => `<span class="tell-pill ${pl.ok ? "good" : "warn"}">${escapeHtml(pl.label)}</span>`).join("")}</div>
+              </div>
+              <div class="mark-box">
+                <p class="mark-title">${iconSvg("crosshair")} Pin Your Private Mark (Off-wire, 0 pts, pure bragging rights)</p>
+                <div class="mark-grid">
+                  ${PLAYERS.filter(p => p.id !== "you").map(p => `<button type="button" class="mark-btn" data-d4-mark="${p.id}" aria-pressed="${state.mark === p.id}">${avatarSvg(p.id, "sm")}<span>${escapeHtml(p.name)}</span></button>`).join("")}
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:12px;" id="d4-submit">${iconSvg("lock")} Seal Bait &amp; Open Voting</button>
+            </div>
+          `;
+        } else if (state.phase === "voting") {
+          leftHtml = `
+            <div class="paper-card gold-shadow">
+              <div class="prompt-top"><span>Find the Truth</span><span class="stamp stamp-ink">Mark: ${markPlayer ? escapeHtml(markPlayer.name) : "None"}</span></div>
+              <h2 class="prompt-q" style="font-size:1.35rem;">${escapeHtml(card.question)}</h2>
+              <div class="ballot-stack">
+                ${state.options.map(opt => {
+                  const sel = state.selectedId === opt.id;
+                  return `<button type="button" class="ballot-opt ${opt.own ? "own-card" : ""} ${sel ? "selected" : ""}" data-d4-opt="${opt.id}" ${opt.own || state.exactTruth ? "disabled" : ""}><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.normalized)}</div>${opt.own ? `<div class="opt-sub">Your bait</div>` : ""}</div><span>${sel ? iconSvg("check") : ""}</span></button>`;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d4-vote" ${!state.selectedId && !state.exactTruth ? "disabled" : ""}>${iconSvg("crosshair")} Reveal Deception Graph</button>
+            </div>
+          `;
+        } else {
+          const ownOpt = state.options.find(o => o.own && !o.truth);
+          const markHit = ownOpt && state.mark && ownOpt.voters.includes(state.mark);
+          leftHtml = `
+            <div class="deception-svg-wrap">
+              <div class="prompt-top" style="margin-bottom:8px;"><span>Who Hooked Whom · Live Arc Map</span><span class="stamp ${markHit ? "stamp-verm" : "stamp-ink"}">${markHit ? `CALLED IT ON ${escapeHtml(playerName(state.mark).toUpperCase())}!` : "MARK REVEALED"}</span></div>
+              ${buildDeceptionSvg(state.options)}
+              <div class="citation-slip"><strong>Truth: ${escapeHtml(card.answer)}</strong>${escapeHtml(card.source.title)} — ${escapeHtml(card.source.note)}</div>
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:12px;" id="d4-again">${iconSvg("arrow")} Hunt Another Mark</button>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          ${scoreRailHtml(state.scores, state.phase === "reveal" ? state.deltas : null)}
+          <div class="play-grid">
+            <div>${leftHtml}</div>
+            <aside class="note-box">
+              <h3>Table Dossier (Local Archetypes)</h3>
+              ${PLAYERS.filter(p => p.id !== "you").map(p => `
+                <div class="note-row" style="align-items:flex-start;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    ${avatarSvg(p.id, "sm")}
+                    <div><strong>${escapeHtml(p.name)}</strong> · <span style="font:700 0.72rem/1 var(--mono);color:var(--verm-text);">${escapeHtml(p.archetype)}</span><div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(p.bias)}</div></div>
+                  </div>
+                </div>
+              `).join("")}
+            </aside>
+          </div>
+        `;
+        bind();
+      }
+
+      function bind() {
+        const ta = document.getElementById("d4-bluff");
+        if (ta) ta.addEventListener("input", e => {
+          state.draft = e.target.value;
+          const a = analyzePlausibility(state.draft);
+          const fill = document.getElementById("d4-meter-fill"), lbl = document.getElementById("d4-score-lbl"), tells = document.getElementById("d4-tells");
+          if (fill) fill.style.width = `${a.score}%`;
+          if (lbl) lbl.textContent = `${a.score}%`;
+          if (tells) tells.innerHTML = a.pills.map(pl => `<span class="tell-pill ${pl.ok ? "good" : "warn"}">${escapeHtml(pl.label)}</span>`).join("");
+        });
+        mount.querySelectorAll("[data-d4-seed]").forEach(b => b.addEventListener("click", () => { state.draft = REAL_DECK[state.cardIdx].quickSeeds[Number(b.dataset.d4Seed)]; synth.play("pick"); render(); }));
+        mount.querySelectorAll("[data-d4-mark]").forEach(b => b.addEventListener("click", () => { state.mark = state.mark === b.dataset.d4Mark ? "" : b.dataset.d4Mark; synth.play("touch"); render(); }));
+        const sub = document.getElementById("d4-submit");
+        if (sub) sub.addEventListener("click", () => {
+          const card = REAL_DECK[state.cardIdx];
+          state.draft = state.draft.trim() || card.quickSeeds[0];
+          const built = buildRoundOptions(card, state.draft, state.cardIdx + 71);
+          state.options = built.options; state.exactTruth = built.exactTruth; state.selectedId = null; state.phase = "voting";
+          synth.play("seal"); render();
+        });
+        mount.querySelectorAll("[data-d4-opt]").forEach(b => b.addEventListener("click", () => { state.selectedId = b.dataset.d4Opt; synth.play("pick"); render(); }));
+        const vt = document.getElementById("d4-vote");
+        if (vt) vt.addEventListener("click", () => {
+          const res = simulateNpcVotes(state.options, state.selectedId, state.cardIdx + 79, state.mark);
+          state.deltas = res.deltas; PLAYERS.forEach(p => { state.scores[p.id] += res.deltas[p.id]; });
+          state.phase = "reveal"; synth.play("combo", 3); render();
+        });
+        const ag = document.getElementById("d4-again");
+        if (ag) ag.addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; synth.play("flip"); render(); });
+      }
+
+      document.getElementById("d4-next-prompt").addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; synth.play("flip"); render(); });
+      render();
+      return { render };
+    })();
+
+    /* DIRECTION 05 · MOBILE REVEAL THEATER & CROWN PODIUM */
+    const d5 = (() => {
+      const state = {
+        cardIdx: 4, phase: "writing", revealTab: "standings", draft: "",
+        options: [], exactTruth: false, selectedId: null,
+        scores: { you: 11, barnaby: 12, duchess: 10, sherlock: 10, otto: 8, clover: 9 },
+        deltas: { you: 3, barnaby: 2, duchess: 2, sherlock: 0, otto: 1, clover: 0 },
+        reasons: null, copied: false
+      };
+      const mount = document.getElementById("mount-d5");
+
+      function rankedPlayers() {
+        const sorted = [...PLAYERS].sort((a, b) => (state.scores[b.id] - state.scores[a.id]) || (a.seat - b.seat));
+        let rank = 0;
+        const withRank = sorted.map((p, i) => {
+          if (i === 0 || state.scores[p.id] !== state.scores[sorted[i - 1].id]) rank = i + 1;
+          return { ...p, score: state.scores[p.id], delta: state.deltas[p.id] || 0, rank };
+        });
+        const counts = {};
+        withRank.forEach(p => { counts[p.rank] = (counts[p.rank] || 0) + 1; });
+        return withRank.map(p => ({ ...p, label: counts[p.rank] > 1 ? `T${p.rank}` : `#${p.rank}` }));
+      }
+
+      function shareText(card) {
+        const ranked = rankedPlayers();
+        return [`Poppycock · Round 6 of 6`, `"${card.question}"`, `Truth: ${card.answer}`, `Scores: ${ranked.map(p => `${p.name} ${p.score}${p.delta ? ` (+${p.delta})` : ""}`).join(", ")}`].join("\n");
+      }
+
+      function render() {
+        const card = REAL_DECK[state.cardIdx];
+        let bodyHtml = "";
+        if (state.phase === "writing") {
+          bodyHtml = `
+            <div class="paper-card verm-shadow">
+              <div class="prompt-top"><span>Round 6 of 6 · Final Deal</span><span class="stamp stamp-gold">Tight Race!</span></div>
+              <h2 class="prompt-q">${escapeHtml(card.question)}</h2>
+              <div style="margin-top:12px;">
+                <textarea id="d5-bluff" class="bluff-input" maxlength="180" placeholder="One last bluff to steal the Crown Podium...">${escapeHtml(state.draft)}</textarea>
+                <div class="seed-row">${card.quickSeeds.map((s, i) => `<button type="button" class="seed-chip" data-d5-seed="${i}">Final bluff ${i + 1}</button>`).join("")}</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:12px;" id="d5-submit">${iconSvg("lock")} Seal Round 6 Bluff</button>
+            </div>
+          `;
+        } else if (state.phase === "voting") {
+          bodyHtml = `
+            <div class="paper-card gold-shadow">
+              <div class="prompt-top"><span>Round 6 · 5 of 6 votes locked</span><span class="stamp stamp-gold">Vote Now</span></div>
+              <h2 class="prompt-q" style="font-size:1.35rem;">${escapeHtml(card.question)}</h2>
+              <div class="ballot-stack">
+                ${state.options.map(opt => {
+                  const sel = state.selectedId === opt.id;
+                  return `<button type="button" class="ballot-opt ${opt.own ? "own-card" : ""} ${sel ? "selected" : ""}" data-d5-opt="${opt.id}" ${opt.own || state.exactTruth ? "disabled" : ""}><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.normalized)}</div>${opt.own ? `<div class="opt-sub">Your Round 6 bluff</div>` : ""}</div><span>${sel ? iconSvg("check") : ""}</span></button>`;
+                }).join("")}
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="d5-vote" ${!state.selectedId && !state.exactTruth ? "disabled" : ""}>${iconSvg("lock")} Lock Final Vote</button>
+            </div>
+          `;
+        } else if (state.phase === "reveal") {
+          const ranked = rankedPlayers();
+          bodyHtml = `
+            <div class="paper-card verm-shadow">
+              <div class="prompt-top"><span>Round 6 Revealed · Above-the-Fold</span><span class="stamp stamp-gold">+${state.deltas.you || 0} this round</span></div>
+              <h2 class="prompt-q" style="font-size:1.48rem;">${state.deltas.you >= 2 ? "Big haul on the final deal!" : "The truth is out."}</h2>
+              <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--card-muted);"><strong>Truth:</strong> ${escapeHtml(card.answer)}</p>
+              <div class="ctrl-seg" style="width:100%;margin-bottom:10px;" role="tablist" aria-label="Reveal sections">
+                <button type="button" style="flex:1;justify-content:center;" data-d5-rtab="standings" aria-pressed="${state.revealTab === "standings"}">Scores</button>
+                <button type="button" style="flex:1;justify-content:center;" data-d5-rtab="cards" aria-pressed="${state.revealTab === "cards"}">Ballots</button>
+                <button type="button" style="flex:1;justify-content:center;" data-d5-rtab="share" aria-pressed="${state.revealTab === "share"}">Share</button>
+              </div>
+              ${state.revealTab === "standings" ? `
+                <div class="above-fold-scores">
+                  ${ranked.map(p => `
+                    <div class="compact-score-row ${p.id === "you" ? "is-you" : ""}">
+                      <span class="rank-tag">${p.label}</span>
+                      ${avatarSvg(p.id, "sm")}
+                      <div style="min-width:0;">
+                        <b style="display:block;font-size:0.86rem;color:var(--ink);">${escapeHtml(p.name)}</b>
+                        <small style="display:block;font-size:0.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml((state.reasons && state.reasons[p.id] ? state.reasons[p.id].join(" · ") : "Round tally"))}</small>
+                      </div>
+                      <span style="font:800 0.78rem/1 var(--mono);color:${p.delta > 0 ? "var(--verm-text)" : "var(--muted)"};">${p.delta > 0 ? `+${p.delta}` : "0"}</span>
+                      <strong style="font:800 1.05rem/1 var(--mono);color:var(--ink);">${p.score}</strong>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : state.revealTab === "cards" ? `
+                <div class="ballot-stack">
+                  ${state.options.map(opt => `<div class="ballot-opt ${opt.truth ? "truth-card" : ""}" style="cursor:default;"><span class="opt-letter">${opt.letter}</span><div><div class="opt-text">${escapeHtml(opt.text)}</div><div class="opt-sub">${opt.truth ? "The Truth (+2)" : `By ${escapeHtml(opt.authors.map(playerName).join(" & "))}`} · ${opt.voters.length ? `Picked by ${escapeHtml(opt.voters.map(playerName).join(", "))}` : "0 votes"}</div></div></div>`).join("")}
+                </div>
+              ` : `
+                <pre style="margin:0 0 10px;padding:12px;border-radius:10px;background:#151a20;color:#f2e8d6;font:500 0.76rem/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(shareText(card))}</pre>
+                <button type="button" class="btn btn-gold btn-full" id="d5-copy-share">${iconSvg("copy")} ${state.copied ? "Copied to Clipboard!" : "Copy Round Result"}</button>
+              `}
+              <button type="button" class="btn btn-primary btn-full" style="margin-top:10px;" id="d5-open-podium">${iconSvg("spark")} Open Final Crown Podium</button>
+            </div>
+          `;
+        } else {
+          const ranked = rankedPlayers();
+          const top3 = [ranked[1], ranked[0], ranked[2]];
+          const podiumClasses = ["p2", "p1", "p3"];
+          bodyHtml = `
+            <div class="paper-card gold-shadow" id="d5-podium-card">
+              <div class="prompt-top"><span>Game Over · 6 Rounds Complete</span><span class="stamp stamp-gold">Tie-Safe Podium</span></div>
+              <h2 class="prompt-q" style="text-align:center;">${ranked[0].label === "T1" ? "Shared Crown at the Table!" : `${escapeHtml(ranked[0].name)} Takes the Crown!`}</h2>
+              <div class="podium-stage" aria-label="Final top three standings">
+                ${top3.map((p, idx) => `
+                  <div class="podium-col">
+                    ${idx === 1 ? `<div style="margin-bottom:-4px;">${crownSvg()}</div>` : ""}
+                    ${avatarSvg(p.id, idx === 1 ? "lg" : "")}
+                    <strong style="font-size:0.86rem;color:var(--card-ink);">${escapeHtml(p.name)}</strong>
+                    <div class="podium-block ${podiumClasses[idx]}">
+                      <span style="font:800 0.78rem/1 var(--mono);">${p.label}</span>
+                      <b style="font:800 1.4rem/1 var(--mono);">${p.score}</b>
+                      <small style="font:700 0.65rem/1 var(--mono);text-transform:uppercase;">pts</small>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="above-fold-scores" style="margin-top:12px;">
+                ${ranked.slice(3).map(p => `<div class="compact-score-row"><span class="rank-tag">${p.label}</span>${avatarSvg(p.id, "sm")}<b style="font-size:0.84rem;color:var(--ink);">${escapeHtml(p.name)}</b><span style="font:700 0.74rem/1 var(--mono);color:var(--muted);">Round 6</span><strong style="font:800 0.96rem/1 var(--mono);color:var(--ink);">${p.score}</strong></div>`).join("")}
+              </div>
+              <div class="citation-slip" style="margin-top:10px;border-left-color:var(--verm);background:var(--verm-soft);"><strong>Bluff of the Night</strong>“${escapeHtml(state.draft.trim() || card.quickSeeds[0])}” — fooled the table when it counted most.</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary" style="flex:1;" id="d5-rematch">${iconSvg("arrow")} Keep Table &amp; Rematch</button></div>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          <div class="play-grid">
+            <div>${bodyHtml}</div>
+            <aside class="note-box">
+              <h3>Mobile Fold Engineering</h3>
+              <p style="margin:0;font-size:0.85rem;color:var(--muted);">Switch the top viewport toggle to <strong>390px</strong> to see all 6 players’ ranks, tie badges (<code>T2</code>), round deltas, and totals fit cleanly above the 844px fold without scrolling past 5 bluff cards first.</p>
+              <div class="note-row"><span>Audit Gap Solved</span><strong>#5 (Reveal Fold)</strong></div>
+              <div class="note-row"><span>Tie Handling</span><strong>Standard (1, T2, T2, 4)</strong></div>
+              <div class="note-row"><span>Share Slip</span><strong>Matches <code>roundShareText()</code></strong></div>
+            </aside>
+          </div>
+        `;
+        bind();
+      }
+
+      function bind() {
+        const ta = document.getElementById("d5-bluff"); if (ta) ta.addEventListener("input", e => { state.draft = e.target.value; });
+        mount.querySelectorAll("[data-d5-seed]").forEach(b => b.addEventListener("click", () => { state.draft = REAL_DECK[state.cardIdx].quickSeeds[Number(b.dataset.d5Seed)]; synth.play("pick"); render(); }));
+        const sub = document.getElementById("d5-submit");
+        if (sub) sub.addEventListener("click", () => {
+          const card = REAL_DECK[state.cardIdx];
+          state.draft = state.draft.trim() || card.quickSeeds[0];
+          const built = buildRoundOptions(card, state.draft, state.cardIdx + 97);
+          state.options = built.options; state.exactTruth = built.exactTruth; state.selectedId = null; state.phase = "voting";
+          synth.play("seal"); render();
+        });
+        mount.querySelectorAll("[data-d5-opt]").forEach(b => b.addEventListener("click", () => { state.selectedId = b.dataset.d5Opt; synth.play("pick"); render(); }));
+        const vt = document.getElementById("d5-vote");
+        if (vt) vt.addEventListener("click", () => {
+          const res = simulateNpcVotes(state.options, state.selectedId, state.cardIdx + 101);
+          state.deltas = res.deltas; state.reasons = res.reasons;
+          PLAYERS.forEach(p => { state.scores[p.id] += res.deltas[p.id]; });
+          state.phase = "reveal"; state.revealTab = "standings"; synth.play("combo", 2); render();
+        });
+        mount.querySelectorAll("[data-d5-rtab]").forEach(b => b.addEventListener("click", () => { state.revealTab = b.dataset.d5Rtab; state.copied = false; synth.play("touch"); render(); }));
+        const cs = document.getElementById("d5-copy-share");
+        if (cs) cs.addEventListener("click", () => {
+          const txt = shareText(REAL_DECK[state.cardIdx]);
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+          state.copied = true; synth.play("pick"); render();
+        });
+        const op = document.getElementById("d5-open-podium");
+        if (op) op.addEventListener("click", () => {
+          state.phase = "podium"; synth.play("crown"); render();
+          particles.burstCenter(document.getElementById("d5-podium-card"), 34, ["#ecb94b", "#c13c23", "#24543f", "#fffaf0"]);
+        });
+        const rm = document.getElementById("d5-rematch");
+        if (rm) rm.addEventListener("click", () => {
+          state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length;
+          state.phase = "writing"; state.draft = "";
+          state.scores = { you: 11, barnaby: 12, duchess: 10, sherlock: 10, otto: 8, clover: 9 };
+          synth.play("flip"); render();
+        });
+      }
+
+      document.getElementById("d5-next-prompt").addEventListener("click", () => { state.cardIdx = (state.cardIdx + 1) % REAL_DECK.length; state.phase = "writing"; state.draft = ""; synth.play("flip"); render(); });
+      document.getElementById("d5-jump-podium").addEventListener("click", () => {
+        state.phase = "podium"; synth.play("crown"); render();
+        particles.burstCenter(document.getElementById("d5-podium-card"), 32, ["#ecb94b", "#c13c23", "#fffaf0"]);
+      });
+      render();
+      return { render };
+    })();
+
+    /* AUDIT TAB */
+    const AUDIT_FINDINGS = [
+      { id: "A-01", sev: "high", cat: "state", title: "Zero-bluff host skip opens a 1-card voting phase that hands out free +2 truth points", cite: "convex/game.ts:233-273, 536-540", detail: "When the host selects 'End writing' with 0 bluff submissions (or when every submission matched the exact truth and an unsubmitted player remains), openVoting() inserts only the canonical truth card into options (choices.size === 1). Because everyoneDone() still sees non-truth-matching players as eligible voters, the room enters voting with 1 clickable card — letting every remaining player tap the truth for a guaranteed +2.", fix: "In openVoting(), if choices.size <= 1, skip straight to revealRound() (0 vote points) or disable host-skip in UI when submissionCount === 0." },
+      { id: "A-02", sev: "high", cat: "state", title: "Original capitalization & acronyms stored in options.text are discarded everywhere after reveal", cite: "convex/game.ts:248, 258, 324, 605 · components/reveal.tsx:149, 213, 293, 665", detail: "The options table persists original casing in option.text, yet both view (line 324) and recap (line 605) always return text: option.normalized (lowercased, trailing punctuation stripped). Across the 1,386-card catalog, 200 answers contain internal proper nouns and 7 contain ALL-CAPS acronyms (NASA, WWII, MP, MI, 2002 VE) that render mangled in Reading, Ballots, Highlights, and RoundBook — while Reveal's Truth card uses game.truth (original casing).", fix: "Keep option.normalized during voting to prevent casing tells, and return original option.text once revealed === true in view and in recap." },
+      { id: "A-03", sev: "high", cat: "audio", title: "First-tap audio cue is silently dropped (or bursts late) while AudioContext.resume() is pending", cite: "components/table-sound.tsx:29-46, 50-55, 145-146, 185-188", detail: "On first pointerdown/keydown (or toggling SoundButton on), unlock() instantiates AudioContext and fires void ctx.resume() without awaiting, then immediately invokes sound('touch') / sound('turn'). While ctx.state is still 'suspended', oscillators scheduled at ctx.currentTime === 0 are dropped or fire delayed in Safari/Chrome.", fix: "When ctx.state !== 'running', queue a single pending cue with a 200ms freshness window inside ctx.resume().then() — demonstrated live in this studio's synth." },
+      { id: "A-04", sev: "high", cat: "ux", title: "Untimed waiting-room cliff: zero live per-player arrival rings or table feedback", cite: "components/game-stage.tsx:472-474, 515-524, 747-770", detail: "Because rounds are untimed (SPEC.md US-003), fast writers sit on a static receipt card watching only an aggregate pill ('2 of 5 in'). ScoreRail renders flat scores with no submitted/voted presence indicator, creating dead air whenever one friend takes 45 seconds to write.", fix: "Expose boolean submittedIds / votedIds (never text) on GameView and render Honkish circular avatar arrival rings + subtle lock chimes on ScoreRail." },
+      { id: "A-05", sev: "medium", cat: "ux", title: "Mobile reveal buries 'Why points moved' below 2+ screens of answer cards & omits crown podium", cite: "components/game-stage.tsx:626-640 · components/reveal.tsx:497-696", detail: "On 390x844 phones with 6 players, <Reveal> renders Verdict + Who-fooled-whom + Truth + 5 Bluff cards before <Scoreboard reasons={reasons}> and the Next Round dock, and phase === 'finished' renders a flat score list rather than the tie-safe 3-step crown podium studied in thing-06hapipdj1dqe952.", fix: "Hoist compact rank/delta/total standings above the answer cards on reveal (or add Scores/Ballots switcher) and render the tie-safe Crown Podium at finished." },
+      { id: "A-06", sev: "medium", cat: "ux", title: "1-by-1 Reading mode groups votes by option, spoiling multi-voter bluffs after the first card", cite: "components/reveal.tsx:274-276, 283-342", detail: "Reading flattens votes via options.flatMap(opt => opt.voters.map(...)). When 2+ friends vote for the same bluff, Vote 1 flips to reveal the author, and Vote 2 immediately shows the exact same quote behind a '?' card-back whose author the whole table just learned.", fix: "Group voters onto one physical card front ('Ada & Leo picked ... -> Flip to unmask author'), preserving suspense and halving clicks." },
+      { id: "A-07", sev: "medium", cat: "state", title: "Lone non-truth writer receives a guaranteed +2 freebie during voting", cite: "convex/game.ts:122, 253-272, 495, 499", detail: "In a 3-player round where 2 players submit the exact truth and 1 submits a bluff, both truth-writers sit out voting (truthMatch) and the lone bluffer cannot self-vote (SELF_VOTE_NOT_ALLOWED), leaving literally 1 clickable card (the truth) for an effortless +2.", fix: "Detect when every eligible voter has <= 1 votable choice (only truth + their own bluff) and either auto-reveal or note the forced truth." },
+      { id: "A-08", sev: "medium", cat: "ux", title: "Voting progress omits denominator ('3 votes locked.') & footer 'Terms' link is 43x44px on mobile", cite: "components/game-stage.tsx:565-567 · components/closing-scene.tsx:46", detail: "Writing shows 'X of Y in', but voting renders bare '{game.voteCount} votes locked.' without showing eligible voters (excluding truth-writers/departures). Separately, live headless Chrome measured the closing-scene 'Terms' link at 43x44px across 320px, 390px, and 667x375 — 1px under the 44px horizontal tap-target floor.", fix: "Add eligibleVoterCount to GameView ('3 of 5 votes locked') and add min-width: 44px / inline padding to closing-scene footer links." },
+      { id: "A-09", sev: "medium", cat: "perf", title: "First-load '/' transfers 1,913 KB on 390px mobile due to oversized un-srcset WebP art", cite: "components/closing-scene.tsx:9-16 · components/entrance.tsx · public/brand/", detail: "Live Chrome network capture on 390x844 transferred 1,913 KB across 26 requests. /brand/after-hours.webp (316 KB, 2022x778 natural -> 390x219 rendered, 5.2x oversized) loads eagerly despite loading='lazy' because footerTop is 846px (within Chrome's lazy margin), and /brand/dealer.webp (243 KB, 1000x750 -> 179x134 rendered) is 5.6x oversized.", fix: "Generate 480w & 960w responsive WebP variants with srcSet/sizes for dealer.webp and after-hours.webp (~420 KB saved on mobile first paint)." },
+      { id: "A-10", sev: "low", cat: "ux", title: "Header brand swaps jarringly at 360px vs 415px inside active rooms", cite: "app/deal.css:22-33 · app/press.css:83-89", detail: "press.css collapses .wordmark to font-size: 0 below 415px when inside a room, while deal.css hides .rooster-mark above 360px and re-shows it at <= 360px. Between 361px and 415px (including iPhone 390px), both rules interact inconsistently with the inner Deal header bird.", fix: "Unify the compact room-header breakpoint at 420px so the rooster emblem and room code never clash or disappear." },
+      { id: "A-11", sev: "low", cat: "perf", title: "pnpm test fails 5/13 suites on a fresh clone until pnpm build:parlor is run manually", cite: "package.json:14, 22", detail: "Running pnpm test directly fails cloudflare.test.ts, game.test.ts, session.test.ts, telemetry.test.ts, and account-dialog.test.ts with unresolved @parlor/* workspace links until scripts/build-parlor.mjs has run.", fix: "Add a fast pretest hook ('pretest': 'node scripts/build-parlor.mjs') or check for .parlor/packages before vitest runs." }
+    ];
+
+    let activeSev = "all", activeCat = "all";
+    function renderAudit() {
+      const list = document.getElementById("audit-list");
+      const filtered = AUDIT_FINDINGS.filter(f => (activeSev === "all" || f.sev === activeSev) && (activeCat === "all" || f.cat === activeCat));
+      list.innerHTML = filtered.length ? filtered.map(f => `
+        <article class="audit-item">
+          <div class="audit-head"><span class="sev-badge sev-${f.sev}">${f.sev}</span><span class="cite-code">${escapeHtml(f.id)}</span><span class="cite-code">${escapeHtml(f.cite)}</span></div>
+          <h3>${escapeHtml(f.title)}</h3>
+          <p>${escapeHtml(f.detail)}</p>
+          <p class="audit-fix"><strong>Fix:</strong> ${escapeHtml(f.fix)}</p>
+        </article>
+      `).join("") : `<div class="surface-card"><p style="margin:0;">No findings match that severity + domain filter.</p></div>`;
+    }
+    document.querySelectorAll("[data-sev]").forEach(btn => btn.addEventListener("click", () => {
+      activeSev = btn.dataset.sev;
+      document.querySelectorAll("[data-sev]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      synth.play("touch"); renderAudit();
+    }));
+    document.querySelectorAll("[data-cat]").forEach(btn => btn.addEventListener("click", () => {
+      activeCat = btn.dataset.cat;
+      document.querySelectorAll("[data-cat]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      synth.play("touch"); renderAudit();
+    }));
+    renderAudit();
+
+    /* CHROME CONTROLS */
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+    function selectTab(tabId) {
+      tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === tabId)));
+      panels.forEach(p => p.classList.toggle("active", p.id === `panel-${tabId}`));
+      synth.play("touch");
+    }
+    tabs.forEach(t => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+
+    const vpDesktop = document.getElementById("vp-desktop"), vpPhone = document.getElementById("vp-phone");
+    function setViewport(mode) {
+      document.documentElement.setAttribute("data-viewport", mode);
+      vpDesktop.setAttribute("aria-pressed", String(mode === "desktop"));
+      vpPhone.setAttribute("aria-pressed", String(mode === "phone"));
+      synth.play("touch");
+    }
+    vpDesktop.addEventListener("click", () => setViewport("desktop"));
+    vpPhone.addEventListener("click", () => setViewport("phone"));
+
+    const btnTheme = document.getElementById("btn-theme"), lblTheme = document.getElementById("lbl-theme"), icoTheme = document.getElementById("ico-theme");
+    btnTheme.addEventListener("click", () => {
+      const dark = document.documentElement.getAttribute("data-theme") !== "dark";
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      btnTheme.setAttribute("aria-pressed", String(dark));
+      lblTheme.textContent = dark ? "Slate" : "Paper";
+      icoTheme.innerHTML = dark
+        ? `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>`
+        : `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>`;
+      synth.play("touch");
+    });
+
+    const btnSound = document.getElementById("btn-sound"), lblSound = document.getElementById("lbl-sound"), icoSound = document.getElementById("ico-sound");
+    btnSound.addEventListener("click", () => {
+      const on = synth.toggle();
+      btnSound.setAttribute("aria-pressed", String(on));
+      lblSound.textContent = on ? "Audio On" : "Audio Off";
+      icoSound.innerHTML = on
+        ? `<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>`
+        : `<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>`;
+    });
+
+    const btnMotion = document.getElementById("btn-motion"), lblMotion = document.getElementById("lbl-motion");
+    btnMotion.addEventListener("click", () => {
+      const on = particles.toggle();
+      btnMotion.setAttribute("aria-pressed", String(on));
+      lblMotion.textContent = on ? "Grain On" : "Grain Off";
+      synth.play("touch");
+    });
+  })();
+  </script>
+</body>
+</html>
