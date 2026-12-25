@@ -858,11 +858,15 @@ label.option.deal-card:not([data-own]):active {
   font-size: 0.74rem;
 }
 .deal-stage .deal-rcard .citation a {
-  color: #8e2413;
-}
-.deal-stage .deal-rcard .citation a {
   display: inline-block;
   padding-block: 10px;
+  color: #8e2413;
+}
+@media (max-width: 799px), (pointer: coarse) {
+  .deal-stage .deal-rcard .citation a {
+    min-height: 44px;
+    align-content: center;
+  }
 }
 .deal-stage .deal-rcard .citation summary {
   min-height: 44px;
