@@ -20,6 +20,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { gameError } from "@/lib/game-error";
 import { GuestAccessError } from "@/lib/guest-issuer";
 import { avatarForSeat } from "@/lib/avatars";
+import { buildPodium } from "@/lib/standings";
 import { Providers, useGuest } from "./providers";
 import { AvatarContext, Face } from "./avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
@@ -474,9 +475,9 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
       entries.find((entry) => entry.member.playerId === state.viewerPlayerId)?.portrait ?? 0,
     );
   const present = entries.reduce((count, entry) => count + Number(entry.presence === "present"), 0);
-  const maxScore = game ? Math.max(...game.players.map((player) => player.score)) : 0;
-  const leaders = game?.players.filter((player) => player.score === maxScore) ?? [];
   const finished = game?.phase === "finished";
+  const podiumSummary = finished && game ? buildPodium(game.players) : null;
+  const leaders = podiumSummary?.leaders ?? [];
   function openFromMenu(next: "invite" | "rules" | "leave" | "avatar") {
     dialogReturn.current = menuTrigger.current;
     setError("");
@@ -645,21 +646,28 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
               className="lobby-heading flex items-start justify-between gap-5"
               data-finished={finished || undefined}
             >
-              <div className="min-w-0 space-y-2">
+              <div className="min-w-0 space-y-1.5">
+                {finished && <p className="finale-kicker">Game over · {game.totalRounds} rounds</p>}
                 <h1 ref={roomHeading} tabIndex={-1} className="screen-title outline-none">
                   {finished
                     ? leaders.length === 1
-                      ? `${leaders[0]!.name} wins!`
+                      ? `${leaders[0]!.player.name} wins!`
                       : leaders.length === game.players.length
                         ? "Everyone ties!"
-                        : `${leaders.length} players tie for first`
+                        : leaders.length === 2
+                          ? `${leaders[0]!.player.name} & ${leaders[1]!.player.name} tie!`
+                          : `${leaders.length} players tie for first`
                     : game?.phase === "abandoned"
                       ? "Ready for another game?"
                       : "The table is open"}
                 </h1>
                 <p className="supporting-copy">
-                  {finished
-                    ? "Take a bow. Then demand a rematch."
+                  {finished && podiumSummary
+                    ? leaders.length === 1
+                      ? podiumSummary.margin > 0 && podiumSummary.runnerUp
+                        ? `${podiumSummary.maxScore} ${podiumSummary.maxScore === 1 ? "pt" : "pts"} · won by ${podiumSummary.margin} over ${podiumSummary.runnerUp}.`
+                        : `${podiumSummary.maxScore} ${podiumSummary.maxScore === 1 ? "pt" : "pts"} · Take a bow, then demand a rematch.`
+                      : `Tied at ${podiumSummary.maxScore} ${podiumSummary.maxScore === 1 ? "pt" : "pts"} · Take a bow, then demand a rematch.`
                     : game?.phase === "abandoned"
                       ? "The last game has ended. Your table is still open."
                       : "Share the room code or have friends scan the invitation."}
@@ -676,16 +684,11 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                   alt=""
                 />
               )}
-              {finished && leaders.length === 1 && (
-                <div className="winner-portrait hidden sm:block">
-                  <Face playerId={leaders[0]!.playerId} seat={leaders[0]!.seatIndex} />
-                </div>
-              )}
             </section>
             {finished ? (
-              <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0 space-y-8">
-                  <Scoreboard game={game} final />
+              <div className="finale-grid grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="min-w-0 space-y-5">
+                  <Scoreboard game={game} final viewerId={state.viewerPlayerId} />
                   <RoundBook
                     final
                     key={game.gameId}

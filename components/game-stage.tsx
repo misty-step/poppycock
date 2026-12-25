@@ -625,8 +625,12 @@ function RoundPhase({
         )}
         {reveal && !narrating && (
           <>
-            <Reveal game={game} viewerId={viewerId} pick={pick} />
-            <Scoreboard game={game} reasons={reasons} viewerId={viewerId} />
+            <Reveal
+              game={game}
+              viewerId={viewerId}
+              pick={pick}
+              scoreboard={<Scoreboard game={game} reasons={reasons} viewerId={viewerId} />}
+            />
             {!game.participant && (
               <p className="supporting-copy deal-watch-note">
                 {game.round === game.totalRounds
@@ -637,7 +641,7 @@ function RoundPhase({
           </>
         )}
 
-        {game.phase === "finished" && <Scoreboard game={game} final />}
+        {game.phase === "finished" && <Scoreboard game={game} final viewerId={viewerId} />}
         {game.phase === "abandoned" && (
           <div className="deal-receipt watching">
             <p>
@@ -759,9 +763,14 @@ function ScoreRail({ game, viewerId }: { game: GameView; viewerId: string }) {
               {player.name}
               {player.playerId === viewerId && <span className="deal-chip-you">you</span>}
             </b>
-            <small>
-              {player.score} {player.score === 1 ? "pt" : "pts"}
-            </small>
+            <span className="deal-chip-score">
+              <small>
+                {player.score} {player.score === 1 ? "pt" : "pts"}
+              </small>
+              {game.phase === "reveal" && player.roundPoints > 0 && (
+                <em className="deal-chip-delta">+{player.roundPoints}</em>
+              )}
+            </span>
           </span>
         </div>
       ))}

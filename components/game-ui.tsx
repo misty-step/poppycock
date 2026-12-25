@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, type ReactNode, type RefObject } from "react";
-import { CircleAlert, CircleHelp, LoaderCircle, Trophy } from "lucide-react";
+import { CircleAlert, CircleHelp, Crown, LoaderCircle, Trophy } from "lucide-react";
 import type { GameView } from "@/lib/game-types";
+import { buildPodium, rankPlayers } from "@/lib/standings";
 import { Face } from "@/app/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -224,9 +225,8 @@ export function Scoreboard({
   viewerId?: string;
 }) {
   const id = useId();
-  const sorted = [...game.players].sort((a, b) => b.score - a.score || a.seatIndex - b.seatIndex);
-  let rank = 0;
   if (reasons) {
+    const ranked = rankPlayers(game.players);
     return (
       <section
         id="round-scores"
@@ -235,30 +235,47 @@ export function Scoreboard({
         aria-labelledby={id}
       >
         <div className="deal-score-head">
-          <div className="min-w-0 space-y-1">
-            <p className="deal-kicker">Round {game.round}</p>
+          <div className="min-w-0">
+            <p className="deal-kicker">
+              Round {game.round} of {game.totalRounds} · Standings
+            </p>
             <h2 id={id} className="deal-sec">
               Why points moved
             </h2>
           </div>
           <div className="deal-score-columns" aria-hidden="true">
-            <span>This round</span>
+            <span>Round</span>
             <span>Total</span>
           </div>
         </div>
         <ol className="deal-score-list">
-          {sorted.map((player) => {
+          {ranked.map(({ player, rank, tied, rankLabel, leader }) => {
             const parts = reasons.get(player.playerId) ?? ["No points this round"];
             const delta = player.roundPoints;
+            const isYou = player.playerId === viewerId;
             return (
-              <li className="deal-score-row" key={player.playerId}>
+              <li
+                className="deal-score-row"
+                data-leader={leader || undefined}
+                data-tied={tied || undefined}
+                data-you={isYou || undefined}
+                key={player.playerId}
+              >
+                <span
+                  className="deal-score-rank"
+                  data-leader={leader || undefined}
+                  data-tied={tied || undefined}
+                >
+                  <span className="sr-only">{tied ? `Tied for rank ${rank}` : `Rank ${rank}`}</span>
+                  <span aria-hidden="true">{rankLabel}</span>
+                </span>
                 <Face small playerId={player.playerId} seat={player.seatIndex} />
                 <div className="deal-score-who">
                   <p className="deal-score-name">
                     <b>{player.name}</b>
-                    {player.playerId === viewerId && <span className="deal-you">you</span>}
+                    {isYou && <span className="deal-you">you</span>}
+                    {tied && <span className="deal-tied">Tied</span>}
                   </p>
-                  <p className="deal-score-why">{parts.join(" · ")}</p>
                 </div>
                 <div className="deal-score-delta" data-zero={delta === 0 || undefined}>
                   {delta > 0 ? `+${delta}` : "0"}
@@ -268,6 +285,7 @@ export function Scoreboard({
                   <b>{player.score}</b>
                   <span className="sr-only"> total</span>
                 </div>
+                <p className="deal-score-why">{parts.join(" · ")}</p>
               </li>
             );
           })}
@@ -278,37 +296,146 @@ export function Scoreboard({
       </section>
     );
   }
+
+  if (final) {
+    const { podium, rest, leaders, extraLeaders, maxScore } = buildPodium(game.players);
+    return (
+      <section className="surface-panel scoreboard finale-scoreboard" aria-labelledby={id}>
+        <div className="finale-score-head">
+          <div className="min-w-0">
+            <h2 id={id} className="section-title flex items-center gap-2">
+              <Trophy className="size-5 shrink-0 text-primary" aria-hidden="true" />
+              Final standings
+            </h2>
+          </div>
+          <span className="finale-score-meta">
+            {game.players.length} players · {game.totalRounds} rounds
+          </span>
+        </div>
+
+        <div className="podium-stage">
+          <ol className="podium-steps" data-count={podium.length} aria-label="Podium finishers">
+            {podium.map(({ player, rank, tied, ordinalLabel, leader, tier, slotOrder }) => {
+              const isYou = player.playerId === viewerId;
+              return (
+                <li
+                  key={player.playerId}
+                  className="podium-slot"
+                  data-tier={tier}
+                  data-slot={slotOrder}
+                  data-leader={leader || undefined}
+                  data-tied={tied || undefined}
+                  data-you={isYou || undefined}
+                >
+                  <div className="podium-avatar-wrap">
+                    {leader && (
+                      <span className="podium-crown" aria-hidden="true">
+                        <Crown size={15} strokeWidth={2.4} />
+                      </span>
+                    )}
+                    <Face playerId={player.playerId} seat={player.seatIndex} />
+                  </div>
+                  <p className="podium-name">
+                    <b>{player.name}</b>
+                    {isYou && <span className="podium-you">you</span>}
+                  </p>
+                  <div className="podium-plinth">
+                    <span className="podium-rank">
+                      <span className="sr-only">
+                        {tied ? `Tied for rank ${rank}` : `Rank ${rank}`}
+                      </span>
+                      <span aria-hidden="true">{ordinalLabel}</span>
+                    </span>
+                    <strong className="podium-pts">
+                      {player.score}
+                      <small>{player.score === 1 ? "pt" : "pts"}</small>
+                    </strong>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {extraLeaders > 0 && (
+            <p className="podium-tie-note">
+              {leaders.length}-way tie for 1st — all co-champions highlighted below.
+            </p>
+          )}
+        </div>
+
+        {rest.length > 0 && (
+          <ol className="score-list podium-rest" aria-label="Remaining players">
+            {rest.map(({ player, rank, tied, rankLabel, leader }) => {
+              const isYou = player.playerId === viewerId;
+              const pct =
+                maxScore > 0 ? Math.max(8, Math.round((player.score / maxScore) * 100)) : 0;
+              return (
+                <li
+                  className="score-row podium-rest-row"
+                  data-leader={leader ? "true" : undefined}
+                  data-tied={tied ? "true" : undefined}
+                  data-you={isYou ? "true" : undefined}
+                  key={player.playerId}
+                >
+                  <span className="podium-rest-rank" data-tied={tied || undefined}>
+                    <span className="sr-only">
+                      {tied ? `Tied for rank ${rank}` : `Rank ${rank}`}
+                    </span>
+                    <span aria-hidden="true">{rankLabel}</span>
+                  </span>
+                  <Face small playerId={player.playerId} seat={player.seatIndex} />
+                  <div className="min-w-0 flex-1">
+                    <p className="podium-rest-name">
+                      <b>{player.name}</b>
+                      {isYou && <span className="podium-you">you</span>}
+                      {tied && <span className="podium-tied-tag">Tied</span>}
+                    </p>
+                    {maxScore > 0 && (
+                      <div className="podium-meter" aria-hidden="true">
+                        <span style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <strong className="score-total podium-rest-pts tabular-nums">
+                    {player.score}
+                    <span className="sr-only"> points</span>
+                  </strong>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+    );
+  }
+
+  const ranked = rankPlayers(game.players);
   return (
     <section className="surface-panel scoreboard" aria-labelledby={id}>
       <div className="mb-4 flex items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h2 id={id} className="section-title flex items-center gap-2">
             <Trophy className="size-6 shrink-0 text-primary" aria-hidden="true" />
-            {final ? "Final scores" : "Scores"}
+            Scores
           </h2>
-          {final && (
-            <p className="supporting-copy text-sm">A round of applause for the whole table.</p>
-          )}
         </div>
         <span className="shrink-0 text-sm text-muted-foreground">Points</span>
       </div>
       <ol className="score-list">
-        {sorted.map((player, index) => {
-          if (index === 0 || player.score !== sorted[index - 1]?.score) rank = index + 1;
+        {ranked.map(({ player, rank, tied, rankLabel }) => {
+          const isYou = player.playerId === viewerId;
           return (
-            <li
-              className="score-row"
-              data-leader={final && rank === 1 ? "true" : undefined}
-              key={player.playerId}
-            >
-              <span className="w-5 shrink-0 text-center text-sm font-bold tabular-nums">
-                <span className="sr-only">Rank </span>
-                {rank}
+            <li className="score-row" data-you={isYou || undefined} key={player.playerId}>
+              <span className="w-7 shrink-0 text-center text-sm font-bold tabular-nums">
+                <span className="sr-only">{tied ? `Tied for rank ${rank}` : `Rank ${rank}`}</span>
+                <span aria-hidden="true">{rankLabel}</span>
               </span>
               <Face small playerId={player.playerId} seat={player.seatIndex} />
               <div className="min-w-0 flex-1">
-                <p className="font-bold wrap-anywhere">{player.name}</p>
-                {!final && player.roundPoints > 0 && (
+                <p className="font-bold wrap-anywhere">
+                  {player.name}
+                  {isYou && <span className="podium-you">you</span>}
+                </p>
+                {player.roundPoints > 0 && (
                   <p className="text-sm font-bold text-success tabular-nums">
                     +{player.roundPoints} this round
                   </p>
