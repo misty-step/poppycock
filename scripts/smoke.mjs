@@ -473,14 +473,31 @@ try {
       await expect(bea.getByText("Called it! Cy took the bait.")).toBeVisible();
       await expect(ada.locator(".truth-slip")).toHaveCount(0);
       await expect(ada.locator(".deal-chips, .deal-scoreboard, .deal-payoff")).toHaveCount(0);
+      await expect(ada.getByRole("button", { name: "Share result" })).toHaveCount(0);
       await expect(bea.locator(".deal-shared")).toContainText("Ada fooled Bea.");
       await expect(bea.locator(".deal-shared")).toContainText("Bea fooled Cy.");
+      await expect(bea.getByRole("button", { name: "Share result" })).toBeVisible();
       await ada.getByRole("button", { name: "Turn it over" }).click();
       await expect(ada.locator(".turnover")).toContainText(/fooled|Two points/);
       await capture("Ada", "first-reading.png", "reveal");
       await ada.getByRole("button", { name: "Next vote" }).click();
       await ada.getByRole("button", { name: "Show all results" }).click();
       await expect(ada.locator(".truth-slip h2")).toHaveText(reveal.truth);
+      await ada
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
+        .catch(() => {});
+      await ada.getByRole("button", { name: "Share result" }).click();
+      const copiedBtn = ada.getByRole("button", { name: "Result copied" });
+      const fallbackBox = ada.getByLabel("Copy this round result");
+      await expect(copiedBtn.or(fallbackBox)).toBeVisible();
+      const sharedText = (await fallbackBox.isVisible())
+        ? await fallbackBox.inputValue()
+        : await ada.evaluate(() => navigator.clipboard.readText());
+      expect(sharedText).toContain("Poppycock · Round 1 of 6");
+      expect(sharedText).toContain(reveal.truth);
+      expect(sharedText).toContain("Ada fooled Bea.");
+      expect(sharedText).toContain("Scores: Ada 3 (+3), Bea 1 (+1), Cy 0");
       await bea.getByRole("button", { name: "Replay votes" }).click();
       await bea.getByRole("button", { name: "Turn it over" }).click();
       await expect(bea.locator(".turnover")).toContainText(/fooled|Two points/);
