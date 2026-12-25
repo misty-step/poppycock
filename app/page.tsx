@@ -639,53 +639,42 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
             online={online}
             viewerId={state.viewerPlayerId}
           />
-        ) : (
-          <>
-            <section
-              className="lobby-heading flex items-start justify-between gap-5"
-              data-finished={finished || undefined}
-            >
-              <div className="min-w-0 space-y-2">
-                <h1 ref={roomHeading} tabIndex={-1} className="screen-title outline-none">
-                  {finished
-                    ? leaders.length === 1
-                      ? `${leaders[0]!.name} wins!`
-                      : leaders.length === game.players.length
-                        ? "Everyone ties!"
-                        : `${leaders.length} players tie for first`
-                    : game?.phase === "abandoned"
-                      ? "Ready for another game?"
-                      : "The table is open"}
-                </h1>
-                <p className="supporting-copy">
-                  {finished
-                    ? "Take a bow. Then demand a rematch."
-                    : game?.phase === "abandoned"
-                      ? "The last game has ended. Your table is still open."
-                      : "Share the room code or have friends scan the invitation."}
-                </p>
-              </div>
-              {finished ? (
-                <span className="bird winner" aria-hidden="true" />
-              ) : (
-                <img
-                  className="lobby-bird"
-                  src="/brand/dealer.webp"
-                  width="156"
-                  height="116"
-                  alt=""
-                />
-              )}
-              {finished && leaders.length === 1 && (
-                <div className="winner-portrait hidden sm:block">
-                  <Face playerId={leaders[0]!.playerId} seat={leaders[0]!.seatIndex} />
+        ) : finished ? (
+          <section
+            className="stage deal-stage podium-stage"
+            data-layout="cards"
+            data-phase="finished"
+          >
+            <div className="deal-wrap podium-shell">
+              <header className="podium-head">
+                <div className="deal-brand">
+                  <img
+                    className="deal-bird"
+                    src="/brand/rooster.webp"
+                    width="44"
+                    height="44"
+                    alt=""
+                    draggable={false}
+                  />
+                  <div className="min-w-0">
+                    <p className="deal-kicker">
+                      Final results · {game.totalRounds} rounds complete
+                    </p>
+                    <h1 ref={roomHeading} tabIndex={-1} className="podium-title outline-none">
+                      {leaders.length === 1
+                        ? `${leaders[0]!.name} wins!`
+                        : leaders.length === game.players.length
+                          ? "Everyone ties!"
+                          : `${leaders.length} players tie for first`}
+                    </h1>
+                  </div>
                 </div>
-              )}
-            </section>
-            {finished ? (
-              <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0 space-y-8">
-                  <Scoreboard game={game} final />
+                <p className="podium-sub">Take a bow. Then demand a rematch.</p>
+              </header>
+
+              <div className="podium-grid">
+                <div className="min-w-0 space-y-5">
+                  <Scoreboard game={game} final viewerId={state.viewerPlayerId} />
                   <RoundBook
                     final
                     key={game.gameId}
@@ -695,14 +684,15 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                     viewerId={state.viewerPlayerId}
                   />
                 </div>
-                <section className="surface-panel">
-                  <h2 className="section-title">Same table, next game</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
+                <section className="surface-panel podium-rematch">
+                  <p className="deal-kicker">Rematch</p>
+                  <h2 className="deal-sec">Same table, next game</h2>
+                  <p className="podium-rematch-copy">
                     Everyone at this table can join the next game, including anyone who was
                     watching.
                   </p>
                   {startAction}
-                  <details className="help-disclosure mt-4 border-t border-border">
+                  <details className="help-disclosure podium-roster mt-4 border-t border-border">
                     <summary>{state.members.length} players at the table</summary>
                     <Roster
                       entries={entries}
@@ -712,45 +702,66 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
                   </details>
                 </section>
               </div>
-            ) : (
-              <div className="lobby-grid">
-                <aside className="invite-board">
-                  <Invitation code={state.room.code} url={joinUrl} />
-                  <Button
-                    variant="ghost"
-                    className="mt-3 w-full"
-                    onClick={(event) => {
-                      dialogReturn.current = event.currentTarget;
-                      setDialog("invite");
-                    }}
-                  >
-                    Open invitation
-                  </Button>
-                </aside>
-                <section className="surface-panel roster-panel">
-                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
-                    <h2 className="section-title">At the table</h2>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                      {state.members.length} of 12 players
-                    </p>
-                  </div>
-                  <Roster
-                    entries={entries}
-                    viewerId={state.viewerPlayerId}
-                    onChangeAvatar={openAvatar}
-                  />
-                  {present < 3 && (
-                    <div className="empty-seats" aria-hidden="true">
-                      {Array.from({ length: 3 - present }, (_, i) => (
-                        <span key={i}>+</span>
-                      ))}
-                      <span>Waiting for friends</span>
-                    </div>
-                  )}
-                  {startAction}
-                </section>
+            </div>
+          </section>
+        ) : (
+          <>
+            <section className="lobby-heading flex items-start justify-between gap-5">
+              <div className="min-w-0 space-y-2">
+                <h1 ref={roomHeading} tabIndex={-1} className="screen-title outline-none">
+                  {game?.phase === "abandoned" ? "Ready for another game?" : "The table is open"}
+                </h1>
+                <p className="supporting-copy">
+                  {game?.phase === "abandoned"
+                    ? "The last game has ended. Your table is still open."
+                    : "Share the room code or have friends scan the invitation."}
+                </p>
               </div>
-            )}
+              <img
+                className="lobby-bird"
+                src="/brand/dealer.webp"
+                width="156"
+                height="116"
+                alt=""
+              />
+            </section>
+            <div className="lobby-grid">
+              <aside className="invite-board">
+                <Invitation code={state.room.code} url={joinUrl} />
+                <Button
+                  variant="ghost"
+                  className="mt-3 w-full"
+                  onClick={(event) => {
+                    dialogReturn.current = event.currentTarget;
+                    setDialog("invite");
+                  }}
+                >
+                  Open invitation
+                </Button>
+              </aside>
+              <section className="surface-panel roster-panel">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+                  <h2 className="section-title">At the table</h2>
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    {state.members.length} of 12 players
+                  </p>
+                </div>
+                <Roster
+                  entries={entries}
+                  viewerId={state.viewerPlayerId}
+                  onChangeAvatar={openAvatar}
+                />
+                {present < 3 && (
+                  <div className="empty-seats" aria-hidden="true">
+                    {Array.from({ length: 3 - present }, (_, i) => (
+                      <span key={i}>+</span>
+                    ))}
+                    <span>Waiting for friends</span>
+                  </div>
+                )}
+                {startAction}
+              </section>
+            </div>
           </>
         )}
       </main>

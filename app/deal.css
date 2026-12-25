@@ -1371,3 +1371,1022 @@ label.option.deal-card:not([data-own]):active {
     background: Highlight;
   }
 }
+
+/* ========== Round-End Score Reveal & Mobile Podium Enhancements ========== */
+
+.deal-chip-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+}
+.deal-chip-score small {
+  margin-top: 0;
+}
+.deal-chip-delta {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--deal-gold) 22%, transparent);
+  color: var(--deal-gold-ink);
+  font: 800 0.62rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the reveal header and chip strip compact on 390px mobile so scores sit above the fold. */
+.deal-stage[data-phase="reveal"] .deal-head {
+  padding-bottom: 7px;
+}
+.deal-stage[data-phase="reveal"] .deal-bird {
+  width: 38px;
+  height: 38px;
+}
+.deal-stage[data-phase="reveal"] .deal-title {
+  font-size: clamp(1.55rem, 7.6cqi, 2.2rem);
+}
+.deal-stage[data-phase="reveal"] .deal-round b {
+  font-size: clamp(1.5rem, 6.5cqi, 2rem);
+}
+.deal-stage[data-phase="reveal"] .deal-chips {
+  margin: 7px -16px 8px;
+  gap: 6px;
+}
+.deal-stage[data-phase="reveal"] .deal-chip {
+  padding: 5px 7px;
+}
+.deal-stage[data-phase="reveal"] .deal-chip .face {
+  width: 24px;
+  height: 24px;
+}
+.deal-stage[data-phase="reveal"] .deal-tools {
+  margin-bottom: 8px;
+}
+
+/* Compact high-signal verdict card */
+.deal-stage .deal-payoff {
+  margin: 0 0 10px;
+}
+.deal-stage .deal-verdict {
+  padding: 10px 11px;
+  border-radius: 13px;
+  box-shadow: 4px 4px 0 var(--deal-verm);
+}
+.deal-verdict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.deal-verdict-top .deal-kicker {
+  margin: 0;
+}
+.deal-verdict-standing {
+  flex: none;
+  padding: 3px 7px;
+  border: 1.5px solid rgba(23, 27, 31, 0.25);
+  border-radius: 999px;
+  background: rgba(23, 27, 31, 0.06);
+  color: var(--deal-card-ink);
+  font: 700 0.66rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.deal-verdict-standing strong {
+  color: #7a5410;
+}
+.deal-stage .deal-verdict-copy {
+  padding-right: clamp(54px, 18%, 88px);
+}
+.deal-stage .deal-verdict-title {
+  margin: 0 0 5px;
+  font: 800 clamp(1.16rem, 5cqi, 1.65rem)/1.06 var(--mb-sans);
+  letter-spacing: -0.035em;
+}
+.deal-verdict-math {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.deal-stage .deal-bigpoints {
+  gap: 5px;
+  font: 800 clamp(1.55rem, 6.8cqi, 2.1rem)/1 var(--mb-sans);
+  font-variant-numeric: tabular-nums;
+}
+.deal-math-trail {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(23, 27, 31, 0.07);
+  color: rgba(23, 27, 31, 0.78);
+  font: 600 0.72rem/1.1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+}
+.deal-math-trail b {
+  color: var(--deal-card-ink);
+  font-weight: 800;
+}
+.deal-verdict-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.deal-vtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(23, 27, 31, 0.18);
+  background: rgba(23, 27, 31, 0.05);
+  color: var(--deal-card-ink);
+  font: 700 0.7rem/1.2 var(--mb-sans);
+}
+.deal-vtag.truth {
+  border-color: rgba(122, 84, 16, 0.45);
+  background: rgba(236, 185, 75, 0.25);
+  color: #5e3f07;
+}
+.deal-vtag.bluff {
+  border-color: rgba(193, 60, 35, 0.45);
+  background: rgba(236, 90, 55, 0.16);
+  color: #7d2010;
+}
+.deal-vtag.miss {
+  border-color: rgba(142, 36, 19, 0.28);
+  background: rgba(142, 36, 19, 0.08);
+  color: #7d2010;
+}
+.deal-vtag.neutral {
+  color: rgba(23, 27, 31, 0.68);
+}
+.deal-vtag .faces {
+  gap: 0;
+  padding-left: 4px;
+}
+.deal-vtag .face {
+  width: 18px;
+  height: 18px;
+  margin-left: -4px;
+}
+.deal-stage .deal-verdict .prediction {
+  margin: 7px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(23, 27, 31, 0.22);
+  font-size: 0.72rem;
+}
+.deal-stage .deal-verdict .bird {
+  width: clamp(58px, 16cqi, 84px);
+  right: 4px;
+  bottom: 4px;
+}
+
+/* Who fooled whom — visual causal flow ledger */
+.deal-stage .deal-recap {
+  margin: 10px 0;
+}
+.deal-recap-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.deal-jump {
+  color: var(--deal-gold-ink);
+  font: 700 0.7rem/1.2 var(--mb-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.deal-jump:focus-visible {
+  outline: 3px solid var(--deal-focus);
+  outline-offset: 2px;
+}
+.deal-flow-list {
+  display: grid;
+  gap: 6px;
+}
+.deal-flow-row {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--deal-edge);
+  border-radius: 10px;
+  background: var(--deal-paper);
+  color: var(--deal-card-ink);
+  box-shadow: 2px 2px 0 var(--deal-shadow);
+}
+.deal-flow-row.truth {
+  border-left: 6px solid var(--deal-gold);
+}
+.deal-flow-row.bluff {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-left: 6px solid var(--deal-verm);
+}
+.deal-flow-truth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.deal-flow-badge {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font: 800 0.58rem/1 var(--mb-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.deal-flow-badge.truth {
+  background: rgba(236, 185, 75, 0.32);
+  color: #5e3f07;
+  border: 1px solid rgba(122, 84, 16, 0.4);
+}
+.deal-flow-letter {
+  font: 800 0.62rem/1 var(--mb-mono);
+  color: rgba(23, 27, 31, 0.55);
+}
+.deal-flow-quote {
+  margin: 0;
+  flex: 1 1 100%;
+  font: 600 0.8rem/1.25 var(--mb-sans);
+  color: var(--deal-card-ink);
+}
+.deal-flow-credits {
+  display: grid;
+  gap: 4px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(23, 27, 31, 0.24);
+}
+.deal-flow-credit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  font: 500 0.75rem/1.25 var(--mb-sans);
+  color: rgba(23, 27, 31, 0.82);
+}
+.deal-flow-credit.muted {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: rgba(23, 27, 31, 0.62);
+}
+.deal-flow-credit b {
+  color: var(--deal-card-ink);
+}
+.deal-flow-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  font: 500 0.76rem/1.25 var(--mb-sans);
+}
+.deal-flow-party {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.deal-flow-party.author b {
+  color: var(--deal-card-ink);
+  font-weight: 800;
+}
+.deal-flow-party.voters {
+  color: rgba(23, 27, 31, 0.8);
+}
+.deal-flow-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #9d2c16;
+  flex: none;
+}
+.deal-flow-row .faces {
+  gap: 0;
+  padding-left: 4px;
+}
+.deal-flow-row .face {
+  width: 21px;
+  height: 21px;
+  margin-left: -4px;
+  box-shadow: 0 0 0 1.5px var(--deal-paper);
+}
+.deal-flow-pts {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font: 800 0.72rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.deal-flow-pts.truth {
+  background: rgba(236, 185, 75, 0.34);
+  color: #5e3f07;
+}
+.deal-flow-pts.bluff {
+  background: rgba(236, 90, 55, 0.2);
+  color: #8b200e;
+}
+.deal-flow-pts.zero {
+  background: rgba(23, 27, 31, 0.08);
+  color: rgba(23, 27, 31, 0.6);
+}
+.deal-flow-empty {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px dashed var(--deal-line);
+  border-radius: 9px;
+  color: var(--deal-muted);
+  font: 500 0.75rem/1.3 var(--mb-sans);
+}
+.deal-stage .deal-recap-actions {
+  margin-top: 8px;
+  gap: 8px;
+}
+.deal-stage .deal-recap button {
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 0.74rem;
+}
+
+/* Upgraded ranked round-end scoreboard — immediately visible above the answer deck */
+.deal-stage .deal-scoreboard {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border: 2px solid var(--deal-line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--deal-ink) 4.5%, transparent);
+}
+.deal-stage .deal-score-head {
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
+.deal-stage .deal-score-columns {
+  grid-template-columns: 48px 42px;
+  gap: 6px;
+  font-size: 0.6rem;
+}
+.deal-stage .deal-score-row {
+  grid-template-columns: 26px 26px minmax(0, 1fr) 46px 40px;
+  gap: 5px;
+  padding: 5px 4px;
+  border-radius: 7px;
+}
+.deal-stage .deal-score-row[data-leader="true"] {
+  background: color-mix(in srgb, var(--deal-gold) 10%, transparent);
+}
+.deal-stage .deal-score-row[data-you="true"] {
+  box-shadow: inset 3px 0 0 var(--deal-verm);
+  padding-left: 7px;
+}
+.deal-score-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  border-radius: 5px;
+  font: 800 0.72rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--deal-muted);
+  background: color-mix(in srgb, var(--deal-ink) 6%, transparent);
+}
+.deal-score-rank[data-leader="true"] {
+  background: var(--deal-gold);
+  color: #171b1f;
+}
+.deal-score-rank[data-tied="true"]:not([data-leader="true"]) {
+  border: 1px solid color-mix(in srgb, var(--deal-gold) 55%, var(--deal-line));
+  color: var(--deal-gold-ink);
+  background: color-mix(in srgb, var(--deal-gold) 12%, transparent);
+}
+.deal-stage .deal-score-row .face {
+  width: 26px;
+  height: 26px;
+}
+.deal-stage .deal-score-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+.deal-stage .deal-you {
+  margin-left: 0;
+  padding: 1px 4px;
+}
+.deal-tie-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--deal-gold) 55%, var(--deal-line));
+  background: color-mix(in srgb, var(--deal-gold) 14%, transparent);
+  color: var(--deal-gold-ink);
+  font: 800 0.54rem/1 var(--mb-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deal-stage .deal-score-why {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.28;
+}
+.deal-stage .deal-score-delta {
+  font-size: 0.84rem;
+}
+.deal-delta-pill {
+  display: inline-block;
+  min-width: 32px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--deal-gold) 20%, transparent);
+  color: var(--deal-gold-ink);
+  font: 800 0.82rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.deal-score-delta[data-zero] .deal-delta-pill {
+  background: transparent;
+  color: var(--deal-muted);
+  font-weight: 600;
+}
+.deal-stage .deal-score-total {
+  padding-left: 6px;
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+}
+.deal-stage .deal-legend {
+  margin-top: 7px;
+  padding-top: 6px;
+}
+
+/* Face-up answer cards section header & refinements */
+.deal-cards-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.deal-cards-count {
+  color: var(--deal-muted);
+  font: 700 0.65rem/1 var(--mb-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deal-rcard-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.deal-rcard-author .faces {
+  gap: 0;
+  padding-left: 3px;
+}
+.deal-rcard-author .face {
+  width: 18px;
+  height: 18px;
+  margin-left: -3px;
+  box-shadow: 0 0 0 1.5px var(--deal-paper);
+}
+.deal-stage .deal-rcard[data-empty="true"] {
+  opacity: 0.88;
+}
+
+/* ========== Game-Over Podium (Mobile-First Cards Language) ========== */
+
+.podium-stage {
+  padding-top: 10px;
+}
+.podium-shell {
+  max-width: 560px;
+}
+.podium-head {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--deal-line);
+}
+.podium-title {
+  margin: 0;
+  font: 800 clamp(1.7rem, 8.2cqi, 2.45rem)/0.95 var(--mb-sans);
+  letter-spacing: -0.04em;
+  color: var(--deal-ink);
+  text-wrap: balance;
+}
+.podium-sub {
+  margin: 6px 0 0;
+  color: var(--deal-muted);
+  font: 500 0.82rem/1.35 var(--mb-sans);
+}
+.podium-grid {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.podium-wrap {
+  display: grid;
+  gap: 12px;
+}
+.podium-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 12px 12px;
+  border: 2px solid var(--deal-edge);
+  border-radius: 14px;
+  background: var(--deal-paper);
+  color: var(--deal-card-ink);
+  box-shadow: 5px 5px 0 var(--deal-verm);
+  isolation: isolate;
+}
+.podium-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(236, 185, 75, 0.28) 0, transparent 58%),
+    radial-gradient(rgba(23, 27, 31, 0.06) 0.8px, transparent 0.9px);
+  background-size:
+    100% 100%,
+    7px 7px;
+  pointer-events: none;
+}
+.podium-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.podium-sparks span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--deal-gold);
+  opacity: 0.7;
+}
+.podium-sparks span:nth-child(1) {
+  top: 14px;
+  left: 22%;
+  width: 4px;
+  height: 4px;
+}
+.podium-sparks span:nth-child(2) {
+  top: 28px;
+  left: 34%;
+  background: var(--deal-verm);
+  opacity: 0.55;
+}
+.podium-sparks span:nth-child(3) {
+  top: 10px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+}
+.podium-sparks span:nth-child(4) {
+  top: 24px;
+  right: 32%;
+  background: var(--deal-verm);
+  opacity: 0.55;
+}
+.podium-sparks span:nth-child(5) {
+  top: 16px;
+  right: 20%;
+  width: 4px;
+  height: 4px;
+}
+.podium-sparks span:nth-child(6) {
+  top: 44px;
+  left: 16%;
+  width: 3px;
+  height: 3px;
+}
+
+.podium-deck {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.podium-deck[data-count="1"] {
+  grid-template-columns: minmax(0, 180px);
+  justify-content: center;
+}
+.podium-deck[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.podium-card[data-tied-first="true"] .podium-deck {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+.podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+.podium-crown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: -6px;
+  z-index: 2;
+  border-radius: 50%;
+  border: 1.5px solid var(--deal-edge);
+  background: #ecb94b;
+  color: #171b1f;
+  box-shadow: 0 2px 0 rgba(7, 9, 11, 0.35);
+}
+.podium-avatars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+}
+.podium-avatars .face {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--deal-edge);
+  box-shadow: 0 2px 0 rgba(7, 9, 11, 0.25);
+}
+.podium-slot[data-place="1"] .podium-avatars .face {
+  width: 60px;
+  height: 60px;
+  border: 2.5px solid #a87a22;
+  box-shadow:
+    0 0 0 2px var(--deal-edge),
+    0 3px 0 rgba(7, 9, 11, 0.3);
+}
+.podium-avatars[data-multi="true"] {
+  padding-left: 8px;
+}
+.podium-avatars[data-multi="true"] .face {
+  width: 34px;
+  height: 34px;
+  margin-left: -8px;
+}
+.podium-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+  max-width: 100%;
+  color: var(--deal-card-ink);
+  font: 800 0.82rem/1.15 var(--mb-sans);
+  overflow-wrap: anywhere;
+}
+.podium-slot[data-place="1"] .podium-name {
+  font-size: 0.92rem;
+}
+.podium-name .deal-you {
+  border-color: rgba(23, 27, 31, 0.28);
+  color: rgba(23, 27, 31, 0.72);
+}
+.podium-pts {
+  margin: 2px 0 6px;
+  color: #7a5410;
+  font: 800 0.88rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+}
+.podium-slot[data-place="1"] .podium-pts {
+  font-size: 1rem;
+  color: #8b200e;
+}
+.podium-pts span {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.podium-step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--deal-edge);
+  border-radius: 8px 8px 4px 4px;
+  font: 800 0.72rem/1 var(--mb-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.podium-slot[data-place="1"] .podium-step {
+  min-height: 54px;
+  background: linear-gradient(180deg, #f2c863 0%, #dfa62e 100%);
+  color: #171b1f;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+.podium-slot[data-place="2"] .podium-step {
+  min-height: 38px;
+  background: #e5dcc8;
+  color: #2b2620;
+}
+.podium-slot[data-place="3"] .podium-step {
+  min-height: 28px;
+  background: #d8c8ae;
+  color: #3a2e22;
+}
+.podium-margin {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(23, 27, 31, 0.28);
+  text-align: center;
+  color: rgba(23, 27, 31, 0.78);
+  font: 700 0.72rem/1.3 var(--mb-mono);
+  letter-spacing: 0.03em;
+}
+
+/* Final Standings List below podium */
+.podium-stage .podium-standings {
+  margin: 0;
+  padding: 11px 12px;
+  border: 2px solid var(--deal-line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--deal-ink) 4.5%, transparent);
+  box-shadow: none;
+}
+.podium-standings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px solid var(--deal-line);
+}
+.podium-standings-head .deal-sec svg {
+  color: var(--deal-gold-ink);
+}
+.podium-col-label {
+  color: var(--deal-muted);
+  font: 700 0.62rem/1 var(--mb-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.podium-list {
+  display: grid;
+  gap: 3px;
+}
+.podium-stage .podium-row {
+  display: grid;
+  grid-template-columns: 28px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px;
+  border: 0;
+  border-top: 1px solid var(--deal-line);
+  border-radius: 8px;
+  color: var(--deal-ink);
+}
+.podium-stage .podium-row:first-child {
+  border-top: 0;
+}
+.podium-stage .podium-row[data-leader="true"] {
+  background: color-mix(in srgb, var(--deal-gold) 14%, transparent);
+  border-radius: 9px;
+}
+.podium-stage .podium-row[data-you="true"] {
+  box-shadow: inset 3px 0 0 var(--deal-verm);
+  padding-left: 9px;
+}
+.podium-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  border-radius: 5px;
+  font: 800 0.72rem/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--deal-muted);
+  background: color-mix(in srgb, var(--deal-ink) 6%, transparent);
+}
+.podium-rank[data-leader="true"] {
+  background: var(--deal-gold);
+  color: #171b1f;
+}
+.podium-rank[data-tied="true"]:not([data-leader="true"]) {
+  border: 1px solid color-mix(in srgb, var(--deal-gold) 55%, var(--deal-line));
+  color: var(--deal-gold-ink);
+  background: color-mix(in srgb, var(--deal-gold) 12%, transparent);
+}
+.podium-row .face {
+  width: 30px;
+  height: 30px;
+}
+.podium-row-main {
+  min-width: 0;
+}
+.podium-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  color: var(--deal-ink);
+  font: 700 0.84rem/1.15 var(--mb-sans);
+  overflow-wrap: anywhere;
+}
+.podium-bar {
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--deal-ink) 12%, transparent);
+  overflow: hidden;
+}
+.podium-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--deal-ink) 45%, transparent);
+}
+.podium-row[data-leader="true"] .podium-bar span {
+  background: var(--deal-gold);
+}
+.podium-row[data-you="true"]:not([data-leader="true"]) .podium-bar span {
+  background: var(--deal-verm);
+}
+.podium-row-score {
+  color: var(--deal-ink);
+  font: 800 1.15rem/1 var(--mb-mono);
+  min-width: 2ch;
+  text-align: right;
+}
+.podium-row[data-leader="true"] .podium-row-score {
+  color: var(--deal-gold-ink);
+}
+
+/* Best Bluffs & Rematch Card inside Cards finale */
+.podium-stage .best-bluffs {
+  margin-top: 0;
+}
+.podium-stage .best-bluffs .tally-title {
+  border-bottom-color: var(--deal-line);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+.podium-stage .best-bluffs .section-title {
+  color: var(--deal-ink);
+  font: 800 0.96rem/1.1 var(--mb-sans);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.podium-stage .best-bluffs .tally-title [data-slot="button"] {
+  border: 1px solid var(--deal-line);
+  border-radius: 999px;
+  background: var(--deal-chip-bg);
+  color: var(--deal-ink);
+  box-shadow: none;
+}
+.podium-stage .best-bluffs article {
+  border: 2px solid var(--deal-edge);
+  border-left: 7px solid var(--deal-verm);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--deal-paper);
+  color: var(--deal-card-ink);
+  box-shadow: 4px 4px 0 var(--deal-shadow);
+  margin-bottom: 10px;
+}
+.podium-stage .best-bluffs .kicker {
+  color: #7a5410;
+  font: 800 0.62rem/1 var(--mb-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.podium-stage .best-bluffs blockquote {
+  margin: 6px 0 8px;
+  color: var(--deal-card-ink);
+  font: 400 1.45rem/1.12 var(--mb-display);
+}
+.podium-stage .best-bluffs .buyers {
+  color: rgba(23, 27, 31, 0.8);
+  font-size: 0.8rem;
+}
+.podium-stage .best-bluffs .buyers strong {
+  color: var(--deal-card-ink);
+}
+.podium-stage .highlights p {
+  color: var(--deal-muted);
+  font: 600 0.76rem/1.2 var(--mb-mono);
+}
+
+.podium-stage .podium-rematch {
+  padding: 13px;
+  border: 2px solid var(--deal-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--deal-ink) 4.5%, transparent);
+  box-shadow: none;
+}
+.podium-rematch-copy {
+  margin: 6px 0 0;
+  color: var(--deal-muted);
+  font: 500 0.8rem/1.4 var(--mb-sans);
+}
+.podium-stage .podium-rematch > div {
+  border-top-color: var(--deal-line);
+}
+.podium-stage .podium-rematch [data-slot="button"][data-kind="default"]:not(:disabled) {
+  border: 2px solid var(--deal-edge);
+  border-radius: 10px;
+  background: var(--deal-verm-strong);
+  color: #fff7ea;
+  box-shadow: 0 5px 0 #8b2a16;
+  font-weight: 800;
+}
+.podium-stage .podium-roster {
+  border-top-color: var(--deal-line);
+  color: var(--deal-ink);
+}
+.podium-stage .podium-roster summary {
+  color: var(--deal-muted);
+  font: 600 0.8rem/1.3 var(--mb-sans);
+}
+.podium-stage .podium-roster .player-row {
+  border-top-color: var(--deal-line);
+}
+
+@media (min-width: 820px) {
+  .podium-shell {
+    max-width: 920px;
+  }
+  .podium-grid {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 359px) {
+  .deal-stage .deal-score-row {
+    grid-template-columns: 22px 24px minmax(0, 1fr) 42px 38px;
+    gap: 4px;
+  }
+  .deal-stage .deal-score-columns {
+    grid-template-columns: 42px 38px;
+    gap: 4px;
+  }
+  .deal-stage .deal-score-row .face {
+    width: 24px;
+    height: 24px;
+  }
+  .podium-deck {
+    gap: 5px;
+  }
+  .podium-slot[data-place="1"] .podium-avatars .face {
+    width: 50px;
+    height: 50px;
+  }
+  .podium-avatars .face {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes podium-crown-drop {
+    from {
+      transform: translateY(-10px) scale(0.85);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .podium-card,
+  .podium-standings {
+    animation: deal-card-in 0.28s ease-out both;
+  }
+  .podium-crown {
+    animation: podium-crown-drop 0.42s var(--spring) 0.14s both;
+  }
+}
+
+@media (forced-colors: active) {
+  .deal-flow-row,
+  .podium-card,
+  .podium-standings,
+  .podium-rematch,
+  .podium-step,
+  .deal-score-rank,
+  .podium-rank {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .podium-bar {
+    border: 1px solid CanvasText;
+  }
+  .podium-bar span {
+    background: Highlight;
+  }
+}

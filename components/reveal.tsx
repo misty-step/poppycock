@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Face } from "@/app/avatar";
 import type { GameOption, GamePlayer, GameView } from "@/lib/game-types";
+import { buildRevealFlows, rankPlayers } from "@/lib/standings";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
 import { Button } from "./ui/button";
@@ -372,18 +373,21 @@ export function Reveal({
   game,
   viewerId,
   pick,
+  scoreboard,
 }: {
   game: GameView;
   viewerId: string;
   pick: string;
+  scoreboard?: ReactNode;
 }) {
   const table = { players: game.players, viewerId };
   const chosen = game.options.find((option) => option.id === game.ownVoteId);
   const own = game.options.find((option) => option.own);
-  const me = game.players.find((player) => player.playerId === viewerId);
+  const ranked = rankPlayers(game.players);
+  const meEntry = ranked.find((entry) => entry.player.playerId === viewerId);
+  const me = meEntry?.player;
   const fooled = own?.voters ?? [];
   const ownCoauthors = (own?.authors ?? []).filter((id) => id !== viewerId);
-  const ownWho = ownCoauthors.length ? `You and ${who(table, ownCoauthors)}` : "You";
   const headline = !me
     ? "The truth is out."
     : own?.truth
@@ -400,6 +404,7 @@ export function Reveal({
               ? "Nobody bought your bluff."
               : "The truth is out.";
   const mark = game.players.find((player) => player.playerId === pick);
+  const flows = buildRevealFlows(game);
   const lettered = game.options.map((option, index) => ({
     ...option,
     letter: String.fromCharCode(65 + index),
@@ -410,7 +415,6 @@ export function Reveal({
   const bluffs = lettered
     .filter((option) => !option.truth)
     .sort((a, b) => (b.voters?.length ?? 0) - (a.voters?.length ?? 0));
-  const summary = sharedPayoff(game, table);
   const shareText = roundShareText(game);
   const shareId = useId();
   const shareBox = useRef<HTMLTextAreaElement>(null);
@@ -496,48 +500,64 @@ export function Reveal({
     <>
       <section className="payoff deal-payoff">
         <div className="verdict deal-verdict">
+          <div className="deal-verdict-top">
+            <p className="deal-kicker">
+              Round {game.round} of {game.totalRounds} · Revealed
+            </p>
+            {meEntry && (
+              <span className="deal-verdict-standing">
+                <strong>{meEntry.placeLabel}</strong> · {meEntry.player.score}{" "}
+                {meEntry.player.score === 1 ? "pt" : "pts"}
+              </span>
+            )}
+          </div>
           <div className="verdict-copy deal-verdict-copy">
-            <p className="deal-kicker">Round {game.round} · Revealed</p>
             <h2 className="deal-verdict-title">{headline}</h2>
-            {me && (
-              <div className="deal-bigpoints" data-zero={me.roundPoints === 0 || undefined}>
-                <b>+{me.roundPoints}</b>
-                <span>this round</span>
+            {me && meEntry && (
+              <div className="deal-verdict-math">
+                <div className="deal-bigpoints" data-zero={me.roundPoints === 0 || undefined}>
+                  <b>{me.roundPoints > 0 ? `+${me.roundPoints}` : "0"}</b>
+                  <span>this round</span>
+                </div>
+                <span className="deal-math-trail">
+                  {meEntry.previousScore} → <b>{me.score}</b> pts
+                </span>
               </div>
             )}
-            {me && own?.truth && (
-              <p className="deal-verdict-line">Two points for writing the truth.</p>
-            )}
-            {me && chosen?.truth && (
-              <p className="deal-verdict-line">Two points for finding the truth.</p>
-            )}
-            {me && chosen && !chosen.truth && (
-              <p className="deal-verdict-line">You picked “{chosen.text}”.</p>
-            )}
-            {me && own && !own.truth && (
-              <>
-                <blockquote className="my-bluff">“{own.text}”</blockquote>
-                <div className="buyers">
-                  {fooled.length > 0 && <Faces table={table} ids={fooled} />}
-                  <p>
-                    {fooled.length ? (
-                      <>
-                        <strong>
-                          {ownWho} fooled {who(table, fooled)}.
-                        </strong>{" "}
-                        +{fooled.length} {fooled.length === 1 ? "point" : "points"}
-                        {ownCoauthors.length ? " each" : ""}
-                      </>
-                    ) : (
-                      "Nobody bought your bluff."
-                    )}
-                  </p>
-                </div>
-              </>
+            {me && (
+              <ul className="deal-verdict-tags" aria-label="Your round breakdown">
+                {own?.truth && (
+                  <li className="deal-vtag truth">
+                    <Check aria-hidden="true" size={12} /> Exact match +2
+                  </li>
+                )}
+                {chosen?.truth && (
+                  <li className="deal-vtag truth">
+                    <Check aria-hidden="true" size={12} /> Found truth +2
+                  </li>
+                )}
+                {chosen && !chosen.truth && (
+                  <li className="deal-vtag miss">
+                    Picked {who(table, chosen.authors, false)}’s bluff · 0
+                  </li>
+                )}
+                {own && !own.truth && fooled.length > 0 && (
+                  <li className="deal-vtag bluff">
+                    <Faces table={table} ids={fooled} />
+                    <span>
+                      Fooled {who(table, fooled)} +{fooled.length}
+                      {ownCoauthors.length ? " ea" : ""}
+                    </span>
+                  </li>
+                )}
+                {own && !own.truth && fooled.length === 0 && (
+                  <li className="deal-vtag neutral">Nobody bought your bluff · 0</li>
+                )}
+              </ul>
             )}
             {mark && (
               <p className="prediction">
-                <Crosshair aria-hidden="true" size={17} />
+                <Crosshair aria-hidden="true" size={14} />
                 {!own
                   ? "No answer submitted. Prediction skipped."
                   : own.truth
@@ -557,9 +577,87 @@ export function Reveal({
         </div>
       </section>
 
-      <section className="deal-recap">
-        <h2 className="deal-sec">Who fooled whom</h2>
-        <p className="deal-shared">{summary}</p>
+      <section className="deal-recap" aria-label="Who fooled whom">
+        <div className="deal-recap-head">
+          <h2 className="deal-sec">Who fooled whom</h2>
+          <a className="deal-jump" href={scoreboard ? "#reveal-cards" : "#round-scores"}>
+            {scoreboard ? "All answers ↓" : "See points ↓"}
+          </a>
+        </div>
+
+        <div className="deal-flow-list">
+          {flows.truth && (
+            <div className="deal-flow-row truth">
+              <div className="deal-flow-truth-head">
+                <span className="deal-flow-badge truth">
+                  {flows.truth.authors.length > 0 ? "Exact match" : "The truth"}
+                </span>
+                {flows.truth.letter && (
+                  <span className="deal-flow-letter">{flows.truth.letter}</span>
+                )}
+                <p className="deal-flow-quote">“{flows.truth.text}”</p>
+              </div>
+              <div className="deal-flow-credits">
+                {flows.truth.authors.length > 0 && (
+                  <div className="deal-flow-credit">
+                    <Faces table={table} ids={flows.truth.authors} />
+                    <span>
+                      <b>{who(table, flows.truth.authors)}</b> wrote the truth
+                    </span>
+                    <strong className="deal-flow-pts truth">
+                      +2{flows.truth.authors.length > 1 ? " ea" : ""}
+                    </strong>
+                  </div>
+                )}
+                {flows.truth.voters.length > 0 ? (
+                  <div className="deal-flow-credit">
+                    <Faces table={table} ids={flows.truth.voters} />
+                    <span>
+                      <b>{who(table, flows.truth.voters)}</b> found it
+                    </span>
+                    <strong className="deal-flow-pts truth">
+                      +2{flows.truth.voters.length > 1 ? " ea" : ""}
+                    </strong>
+                  </div>
+                ) : (
+                  flows.truth.authors.length === 0 && (
+                    <div className="deal-flow-credit muted">
+                      <span>Nobody found the truth</span>
+                      <strong className="deal-flow-pts zero">0</strong>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
+          {flows.hits.length > 0 ? (
+            flows.hits.map((bluff) => (
+              <div className="deal-flow-row bluff" key={bluff.id}>
+                <div className="deal-flow-chain">
+                  <span className="deal-flow-party author">
+                    <Faces table={table} ids={bluff.authors} />
+                    <b>{who(table, bluff.authors)}</b>
+                  </span>
+                  <span className="deal-flow-arrow" aria-label="fooled">
+                    <ArrowRight aria-hidden="true" size={13} />
+                  </span>
+                  <span className="deal-flow-party voters">
+                    <Faces table={table} ids={bluff.voters} />
+                    <span>{who(table, bluff.voters)}</span>
+                  </span>
+                </div>
+                <strong className="deal-flow-pts bluff">
+                  +{bluff.voters.length}
+                  {bluff.shared ? " ea" : ""}
+                </strong>
+              </div>
+            ))
+          ) : (
+            <p className="deal-flow-empty">No bluffs landed this round.</p>
+          )}
+        </div>
+
         <div className="deal-recap-actions">
           <Replay table={table} options={game.options} />
           <Button
@@ -580,7 +678,6 @@ export function Reveal({
                 ? "Result copied"
                 : "Share result"}
           </Button>
-          <a href="#round-scores">See points</a>
         </div>
         <p className="sr-only" role="status">
           {shareState === "shared"
@@ -606,25 +703,34 @@ export function Reveal({
         )}
       </section>
 
-      <section className="deal-reveal-cards" aria-label="Every answer, face up">
+      {scoreboard}
+
+      <section id="reveal-cards" className="deal-reveal-cards" aria-label="Every answer, face up">
+        <div className="deal-cards-head">
+          <h2 className="deal-sec">Every answer, face up</h2>
+          <span className="deal-cards-count">{lettered.length} cards</span>
+        </div>
         <section
           className="truth-slip deal-rcard truth"
           data-truth="true"
           data-accepted={truthVoters.includes(viewerId) || undefined}
         >
           <div className="deal-rcard-top">
-            <span>The truth</span>
+            <span>{truthAuthors.length > 0 ? "The truth · Exact match" : "The truth"}</span>
             <span>{truth?.letter}</span>
           </div>
           <p className="deal-rcard-question">{game.prompt.question}</p>
-          <h2 className="deal-rcard-text">{game.truth}</h2>
+          <h3 className="deal-rcard-text">{game.truth}</h3>
           {game.source && <Citation source={game.source} />}
           <div className="deal-rcard-foot">
             {truthAuthors.length > 0 && (
-              <p>
-                Written by <b>{who(table, truthAuthors)}</b> · +2
-                {truthAuthors.length > 1 && " each"}
-              </p>
+              <div className="deal-rcard-result">
+                <Faces table={table} ids={truthAuthors} />
+                <p>
+                  Exact match by <b>{who(table, truthAuthors)}</b> · +2
+                  {truthAuthors.length > 1 && " each"}
+                </p>
+              </div>
             )}
             <div className="deal-rcard-result">
               {truthVoters.length > 0 && <Faces table={table} ids={truthVoters} />}
@@ -655,9 +761,11 @@ export function Reveal({
               className="deal-rcard bluff"
               key={option.id}
               data-accepted={voters.includes(viewerId) || undefined}
+              data-empty={voters.length === 0 || undefined}
             >
               <div className="deal-rcard-top">
-                <span>
+                <span className="deal-rcard-author">
+                  <Faces table={table} ids={authors} />
                   {shared ? "Shared bluff" : "Bluff"} · {who(table, authors, false)}
                 </span>
                 <span>{option.letter}</span>
