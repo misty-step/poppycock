@@ -8,12 +8,6 @@ Hosted play: **https://poppycock.mistystep.io** — no account. The live [/api/h
 
 ## Play
 
-The observable contract is [SPEC.md](SPEC.md). Cloudflare backend migration
-mapping and the not-yet-cut-over boundary are recorded in
-[ADR 002](docs/adr/002-cloudflare-backend.md).
-The [cutover/recovery runbook](docs/cloudflare-cutover.md) owns operator steps,
-including the dormant rollout, canonical reconciliation and data-safe rollback.
-
 1. One person starts a table and shares its four-character code or QR invite.
 2. Everyone joins on their own phone. The host starts when at least three players are present.
 3. **Write:** invent a plausible answer at your own pace. Once submitted, it stays locked. For bragging rights, privately predict which friend will vote for it. Your pick stays in this tab and carries no points.
@@ -23,9 +17,35 @@ including the dormant rollout, canonical reconciliation and data-safe rollback.
 
 A correct vote earns **2 points**. Every person fooled earns each author of that bluff **1 point**. Matching answers appear together, not as duplicate choices. An exact normalized match to the truth earns its author **2 points** and makes that author sit out voting. This is literal answer matching, not semantic grading. Ties share the win.
 
-Writing and voting advance when everyone eligible has finished. Otherwise, only the host can end the phase, through an explicit confirmation: missing bluffs are skipped, and missing votes earn no voting points. Simply waiting never reveals answers. A disconnected participant retains their turn; explicitly leaving the table releases it. A late joiner watches the current match and can play in the next one. Match eligibility is captured when play starts; reloading does not create a new player.
+Writing and voting advance when everyone eligible has finished. Only the host can end a phase early, after confirming. Missing bluffs are skipped and missing votes earn no voting points. If writing ends with no bluffs, the game goes straight to reveal. Nobody gets a free vote for the truth. Anyone who wrote it still earns two points. Simply waiting never reveals answers.
+
+A disconnected participant retains their turn. Explicitly leaving the table releases it. A late joiner watches the current game and can play in the next one. Reloading keeps the same player and their eligibility.
 
 Poppycock opts out of Parlor’s 30-minute match cap. There are no writing, voting, or reveal timers. Parlor still transfers a departed or stale host and abandons a match after everyone has been away for ten minutes; empty-room housekeeping is not a turn timer.
+
+## Story map
+
+[Intent](intent/) defines what players can count on. [People](people.md)
+describes who tries each promise and how to check the rest.
+
+| Story | Overmind promise | What to check |
+| --- | --- | --- |
+| US-001 | [game/1](intent/game.md) | Create a table, join and start |
+| US-002 | [game/2](intent/game.md) | Write, vote, skip and reveal |
+| US-003 | [game/3](intent/game.md) | Score six rounds and rematch |
+| US-004 | [service/4](intent/service.md) | Recover a game and report service health |
+| US-005 | [experience/5](intent/experience.md) | Start from the cover and choose an appearance |
+| US-006 | [experience/6](intent/experience.md) | Predict a vote and revisit a reveal |
+| US-007 | [experience/7](intent/experience.md) | Play with sound, muted or with reduced motion |
+
+Keep story IDs and promise numbers stable. US-002.4 means criterion 4
+under `game/2`. Indent criteria under their story so Overmind reads them
+as part of the same promise.
+
+Cloudflare backend migration mapping and the not-yet-cut-over boundary are recorded in
+[ADR 002](docs/adr/002-cloudflare-backend.md).
+The [cutover/recovery runbook](docs/cloudflare-cutover.md) owns operator steps,
+including the dormant rollout, canonical reconciliation and data-safe rollback.
 
 ## Local development
 
