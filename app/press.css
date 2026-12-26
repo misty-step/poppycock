@@ -44,12 +44,13 @@ body.mb-feedback {
 .site-footer a {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
   min-height: 44px;
   text-decoration: none;
 }
 .site-footer nav a {
   justify-content: center;
-  min-width: 44px;
   padding-inline: 4px;
 }
 .site-footer a:hover {
