@@ -862,12 +862,6 @@ label.option.deal-card:not([data-own]):active {
   padding-block: 10px;
   color: #8e2413;
 }
-@media (max-width: 799px), (pointer: coarse) {
-  .deal-stage .deal-rcard .citation a {
-    min-height: 44px;
-    align-content: center;
-  }
-}
 .deal-stage .deal-rcard .citation summary {
   min-height: 44px;
   padding-block: 11px;
@@ -1368,33 +1362,9 @@ label.option.deal-card:not([data-own]):active {
       opacity: 0;
     }
   }
-  @keyframes deal-flip-in {
-    from {
-      transform: perspective(700px) rotateY(72deg) translateY(8px);
-      opacity: 0.25;
-    }
-  }
   .deal-qcard,
-  .deal-write,
-  .deal-verdict,
-  .deal-rcard,
-  .deal-scoreboard {
+  .deal-write {
     animation: deal-card-in 0.26s ease-out both;
-  }
-  .deal-reveal-cards .deal-rcard {
-    animation: deal-flip-in 0.48s cubic-bezier(0.2, 0.8, 0.25, 1.05) both;
-  }
-  .deal-reveal-cards .deal-rcard:nth-child(2) {
-    animation-delay: 0.06s;
-  }
-  .deal-reveal-cards .deal-rcard:nth-child(3) {
-    animation-delay: 0.12s;
-  }
-  .deal-reveal-cards .deal-rcard:nth-child(4) {
-    animation-delay: 0.18s;
-  }
-  .deal-reveal-cards .deal-rcard:nth-child(n + 5) {
-    animation-delay: 0.22s;
   }
 }
 

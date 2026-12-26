@@ -736,7 +736,7 @@ function RoundPhase({
             game.phase === "writing"
               ? game.submissionCount === 0
                 ? "No answers have been submitted yet. Ending writing now will skip voting and reveal the truth with no points awarded."
-                : "Open voting with the answers already submitted. Anyone still writing won't be able to submit an answer this round."
+                : "Anyone still writing won’t be able to submit. If all submitted answers match the truth, voting is skipped and each writer earns 2 points."
               : "Show the truth and score the locked votes. Anyone still choosing won't be able to vote this round."
           }
           confirmLabel={

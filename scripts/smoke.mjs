@@ -86,6 +86,27 @@ async function capture(name, filename, expectedPhase) {
   await captureSmokeScreenshot(page, join(evidence, filename));
   report.screenshots.push(filename);
 }
+
+async function checkPhoneTargets(controls, minHeight = 44) {
+  await expect(controls.first()).toBeVisible();
+  for (const control of await controls.all()) {
+    const { width, height } = await control.evaluate((el) => ({
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    }));
+    expect(height, control.toString()).toBeGreaterThanOrEqual(minHeight);
+    expect(width, control.toString()).toBeGreaterThanOrEqual(44);
+  }
+}
+
+async function checkPhoneCitation(scope) {
+  const citation = scope.locator(".citation");
+  await expect(citation.getByRole("link")).toBeVisible();
+  for (const control of await citation.locator("a, summary").all()) {
+    expect(await control.evaluate((element) => element.offsetHeight)).toBeGreaterThanOrEqual(44);
+  }
+}
+
 async function credentials(name) {
   return players[name].page.evaluate(() => ({
     guestToken: JSON.parse(localStorage.getItem("poppycock:credential")).token,
@@ -208,6 +229,11 @@ try {
       await expect(link).toHaveAttribute("href", href);
     }
     await expect(footer.locator('img[src="/brand/after-hours.webp"][alt=""]')).toBeVisible();
+    if (size === "phone") {
+      await checkPhoneTargets(footer.getByRole("link"));
+      await checkPhoneTargets(page.locator("header button"));
+      await checkPhoneTargets(page.getByRole("button", { name: "Create table", exact: true }), 48);
+    }
     await capture(name, `front-door-${size}.png`);
     await page.getByRole("button", { name: "How to play" }).click();
     const scores = page.getByRole("dialog").locator("dl dd");
@@ -265,6 +291,7 @@ try {
       "/" + label.toLowerCase(),
     );
   }
+  await checkPhoneTargets(lobbyFooter.getByRole("link"));
   await home.setViewportSize(desktop);
   const qrName = `Scan to join table ${code}`;
   const lobbyQr = home.getByRole("img", { name: qrName });
@@ -354,6 +381,9 @@ try {
       await expect(book.getByRole("button", { name: "Round 1", exact: true })).toBeVisible();
       await expect(book.getByRole("button", { name: "Round 2", exact: true })).toHaveCount(0);
       await expect(book.locator(".truth-slip h3")).toHaveText(report.rounds[0].truth);
+      await checkPhoneCitation(book);
+      await checkPhoneTargets(book.getByRole("button"));
+      await capture("Bea", "round-book-phone.png");
       await bea.keyboard.press("Escape");
       await expect(book).toBeHidden();
     }
@@ -487,6 +517,10 @@ try {
         .context()
         .grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
         .catch(() => {});
+      // Exercise the copy path even on browsers that offer a native share sheet.
+      await ada.evaluate(() => {
+        Object.defineProperty(navigator, "share", { value: undefined });
+      });
       await ada.getByRole("button", { name: "Share result" }).click();
       const copiedBtn = ada.getByRole("button", { name: "Result copied" });
       const fallbackBox = ada.getByLabel("Copy this round result");
@@ -508,9 +542,11 @@ try {
         "Private prediction and mute survive reload. Accepted ballot survives reload. One screen reads votes individually while another shows results and replay.",
       );
       await capture("Ada", "reveal-desktop.png", "reveal");
+      await checkPhoneTargets(bea.locator(".deal-recap-actions :is(a, button)"));
       await capture("Bea", "reveal-phone.png", "reveal");
     }
     const phone = players.Bea.page;
+    await checkPhoneCitation(phone.locator(".deal-reveal-cards"));
     await expect(phone.locator(".deal-chip small")).toHaveText(
       reveal.players.map(({ score }) => `${score} ${score === 1 ? "pt" : "pts"}`),
     );
@@ -570,6 +606,7 @@ try {
   await expect(finale.locator(".round-book .truth-slip h3")).toHaveText(report.rounds[1].truth);
   await finale.keyboard.press("Escape");
   report.checks.push(
+    "Phone footer links, header buttons, result controls and citations meet the minimum touch sizes.",
     "Round book showed only the prior result after reload, all six results at the finish, and credit for tied bluffs.",
   );
   await capture("Ada", "final-standings-desktop.png", "finished");

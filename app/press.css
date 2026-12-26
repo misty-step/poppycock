@@ -44,12 +44,13 @@ body.mb-feedback {
 .site-footer a {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
   min-height: 44px;
   text-decoration: none;
 }
 .site-footer nav a {
   justify-content: center;
-  min-width: 44px;
   padding-inline: 4px;
 }
 .site-footer a:hover {
@@ -974,6 +975,16 @@ label.option:not([data-own]):active {
 .citation summary {
   padding-block: 10px;
 }
+@media (max-width: 799px), (pointer: coarse) {
+  .citation a {
+    display: inline-block;
+    align-content: center;
+  }
+  .citation a,
+  .citation summary {
+    min-height: 44px;
+  }
+}
 .tally,
 .best-bluffs,
 .stage .scoreboard {
@@ -1233,17 +1244,25 @@ label.option:not([data-own]):active {
     }
   }
   .stage .turn,
-  .payoff,
   .card-stack,
   .writing-pad.sealed,
-  .lobby-grid,
-  .book-tabs + div {
+  .lobby-grid {
     animation: deal-in 0.28s ease-out;
   }
-  .stamp,
+  /* Keep results legible from the first frame. Only the optional reading flips cards. */
+  @keyframes settle {
+    from {
+      transform: translateY(4px);
+    }
+  }
+  .payoff,
+  .deal-reveal-cards,
+  .deal-scoreboard,
+  .book-tabs + div {
+    animation: settle 0.18s ease-out;
+  }
+  .turnover .stamp,
   .receipt-check,
-  .your-vote,
-  .prediction,
   .pick svg {
     animation: strike 0.3s var(--spring);
   }
@@ -1252,17 +1271,16 @@ label.option:not([data-own]):active {
     animation: show-card 0.31s ease-out;
   }
   .turn .option,
-  .ballot,
   .player-row {
     animation: deal-in 0.22s ease-out backwards;
   }
-  :is(.option, .ballot, .player-row):nth-child(2) {
+  :is(.option, .player-row):nth-child(2) {
     animation-delay: 0.045s;
   }
-  :is(.option, .ballot, .player-row):nth-child(3) {
+  :is(.option, .player-row):nth-child(3) {
     animation-delay: 0.09s;
   }
-  :is(.option, .ballot, .player-row):nth-child(n + 4) {
+  :is(.option, .player-row):nth-child(n + 4) {
     animation-delay: 0.12s;
   }
 }

@@ -85,6 +85,8 @@ export function sound(cue: Cue) {
     resumeAndFlush();
     return;
   }
+  // The context can be running before the resume callback drains the queue.
+  pendingCue = undefined;
   play(cue);
 }
 
