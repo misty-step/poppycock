@@ -58,7 +58,7 @@ only generator output and need merging-agent version/notes readback, no second
 code review. Failed, skipped, stale or incomplete CI is not release authorization.
 Existing fleet CI/HTTP alarm custody consumes failure; no second alert router.
 
-The existing three user stories now live in SPEC.md (renamed without changing their criteria).
-US-001/002/003 are exercised by existing game tests and six-round/rematch smoke;
-The release change did not rewrite their specification.
+The release change preserved the criteria for the three original stories,
+[US-001 through US-003](../../intent/game.md). Game tests and the six-round
+rematch smoke exercise them.
 The original app is light-only; a whole-app dark theme is not part of release adoption.

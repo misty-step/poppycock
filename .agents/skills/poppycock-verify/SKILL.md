@@ -8,7 +8,9 @@ description: Verify Poppycock guest sessions, table invitations and avatars, six
 Run from the repository root. Read the [feature map](features/README.md), then
 choose the changed journey. Use the repository's pinned Playwright and genuine
 anonymous-local Convex runtime; the imported [Parlor skill](../parlor/SKILL.md)
-owns framework guidance. [SPEC.md](../../../SPEC.md) owns acceptance criteria;
+owns framework guidance. [Intent](../../../intent/) owns acceptance criteria.
+The [story map](../../../README.md#story-map) pairs each US ID with its promise.
+[People](../../../people.md) describes the players and checks for service behavior.
 [docs/verification.md](../../../docs/verification.md) owns the detailed local,
 LAN, and hosted procedures. Dated receipts prove only their recorded target.
 

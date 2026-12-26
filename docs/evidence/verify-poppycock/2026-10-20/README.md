@@ -93,7 +93,7 @@ files was checked after teardown. No production data cleanup was performed.
 
 ## Owner access and limits
 
-**Owner sign-in: n/a.** SPEC US-001 requires no accounts. No owner identity,
+**Owner sign-in: n/a.** [US-001](../../../../intent/game.md) requires account-free play. No owner identity,
 owner-only page, mailbox, or magic-link flow exists. phaedrus uses guest access.
 The deployed guest issuance/continuity journey is proven; a deployed backend
 seat is intentionally unproven because creating one writes production game data.

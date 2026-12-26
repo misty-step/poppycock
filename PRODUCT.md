@@ -16,4 +16,4 @@ A ballot is anonymous. Make a choice, reconsider it and seal it. Reveal who sold
 
 Preserve Parlor guests, invitations, seats, portraits, active rooms, accepted answers, votes and scores across a release. Only the authenticated player sees their writing and vote receipts before reveal. Recaps contain only completed rounds of the current game, available to the table. Keep predictions off the wire. No timers, generated opponents, adjudication service or tracking of private play.
 
-[SPEC.md](SPEC.md) defines the testable stories. [DESIGN.md](DESIGN.md) defines the experience.
+[Intent](intent/) defines the testable stories. [People](people.md) describes who tries them. [DESIGN.md](DESIGN.md) defines the experience.
