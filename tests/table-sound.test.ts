@@ -170,6 +170,26 @@ describe("first-tap audio replay queue", () => {
     expect(ctx.bufferStarts).toHaveLength(2);
   });
 
+  it("does not replay an older tap if a newer cue plays before the resume callback", async () => {
+    const audio = installFakeAudio();
+    const { TableSound, sound } = await import("../components/table-sound");
+    render(
+      createElement("div", null, createElement(TableSound), createElement("button", null, "Play")),
+    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Play" }), {
+      button: 0,
+      isPrimary: true,
+    });
+
+    const ctx = audio.instances[0]!;
+    ctx.resolveResume();
+    sound("seal");
+    await flushMicrotasks();
+
+    expect(ctx.oscillatorStarts).toHaveLength(2);
+    expect(ctx.bufferStarts).toHaveLength(1);
+  });
+
   it("cancels a queued first-tap cue cleanly if the player mutes before resume() resolves", async () => {
     const audio = installFakeAudio(false);
     const { TableSound, SoundButton } = await import("../components/table-sound");
