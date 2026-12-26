@@ -54,6 +54,38 @@ const METHOD_NOT_ALLOWED_RESPONSE = {
   description: "Unsupported HTTP method for this route.",
 } as const;
 
+const ACCOUNT_ERROR_CONTENT = {
+  "application/json": {
+    schema: { $ref: "#/components/schemas/AccountErrorResponse" },
+  },
+} as const;
+
+const ACCOUNT_BAD_REQUEST_RESPONSE = {
+  description:
+    "Invalid request payload, expired/incorrect OTP, or missing/invalid WebAuthn challenge.",
+  content: ACCOUNT_ERROR_CONTENT,
+} as const;
+
+const ACCOUNT_UNAUTHORIZED_RESPONSE = {
+  description: "Missing, expired, or invalid optional account session cookie.",
+  content: ACCOUNT_ERROR_CONTENT,
+} as const;
+
+const ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE = {
+  description:
+    "Missing or cross-origin `Origin` header on a non-GET `/api/auth/*` request (empty body).",
+} as const;
+
+const ACCOUNT_DISABLED_RESPONSE = {
+  description:
+    "Optional accounts are disabled on this deployment (`GET /api/auth/status` returns `{ enabled: false }`) or route is not enabled (empty body).",
+} as const;
+
+const ACCOUNT_RATE_LIMIT_RESPONSE = {
+  description: "Too many account requests from this client; retry later.",
+  content: ACCOUNT_ERROR_CONTENT,
+} as const;
+
 const HEALTH_RESPONSES = {
   "200": {
     description: "Service is healthy and ready to serve requests.",
@@ -234,6 +266,334 @@ export function buildOpenApiSpec() {
               },
             },
             "405": METHOD_NOT_ALLOWED_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/get-session": {
+        get: {
+          operationId: "getAccountSession",
+          tags: ["Accounts"],
+          summary: "Get the current optional account session",
+          description:
+            "Returns the active Better Auth `{ session, user }` for the presented account session cookie, or JSON `null` when unauthenticated. Returns `404` when optional accounts are disabled.",
+          security: [{}, { AccountSessionCookie: [] }],
+          responses: {
+            "200": {
+              description: "Active account session and user, or `null` if not signed in.",
+              content: {
+                "application/json": {
+                  schema: {
+                    oneOf: [
+                      { $ref: "#/components/schemas/AccountSessionResponse" },
+                      { type: "null" },
+                    ],
+                  },
+                },
+              },
+            },
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/sign-out": {
+        post: {
+          operationId: "signOutAccount",
+          tags: ["Accounts"],
+          summary: "Sign out of the optional account session",
+          description:
+            "Revokes the current Better Auth account session (if present) and clears the session cookies. Requires a matching same-origin `Origin` header. Guest gameplay sessions are unaffected.",
+          security: [{}, { AccountSessionCookie: [] }],
+          requestBody: {
+            required: false,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {},
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Account session ended and session cookies cleared.",
+              headers: {
+                "Set-Cookie": {
+                  description: "Clears `poppycock-account` session cookies.",
+                  schema: { type: "string" },
+                },
+              },
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AccountSuccessResponse" },
+                },
+              },
+            },
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/update-user": {
+        post: {
+          operationId: "updateAccountUser",
+          tags: ["Accounts"],
+          summary: "Update the signed-in account profile",
+          description:
+            "Updates optional profile fields (`name`, `image`) on the currently authenticated Better Auth account. Requires an active account session cookie and a same-origin `Origin` header.",
+          security: [{ AccountSessionCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/UpdateAccountUserRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Account profile updated.",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AccountStatusUpdateResponse" },
+                },
+              },
+            },
+            "400": ACCOUNT_BAD_REQUEST_RESPONSE,
+            "401": ACCOUNT_UNAUTHORIZED_RESPONSE,
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/email-otp/send-verification-otp": {
+        post: {
+          operationId: "sendAccountEmailOtp",
+          tags: ["Accounts"],
+          summary: "Send a 6-digit single-use sign-in code by email",
+          description:
+            'Sends a 6-digit sign-in OTP valid for 5 minutes to the given email address (only `type: "sign-in"` is enabled). Requires a same-origin `Origin` header.',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SendEmailOtpRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Verification OTP dispatched.",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AccountSuccessResponse" },
+                },
+              },
+            },
+            "400": ACCOUNT_BAD_REQUEST_RESPONSE,
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/sign-in/email-otp": {
+        post: {
+          operationId: "signInWithEmailOtp",
+          tags: ["Accounts"],
+          summary: "Sign in with an email address and 6-digit OTP",
+          description:
+            "Verifies a single-use 6-digit email OTP, creates an account session, sets the HttpOnly `__Secure-poppycock-account.session_token` cookie, and returns `{ token, user }`. Requires a same-origin `Origin` header.",
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SignInEmailOtpRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Authenticated with email OTP and account session cookie set.",
+              headers: {
+                "Set-Cookie": {
+                  description:
+                    "Sets signed HttpOnly `__Secure-poppycock-account.session_token` (or `poppycock-account.session_token` on local HTTP).",
+                  schema: { type: "string" },
+                },
+              },
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SignInEmailOtpResponse" },
+                },
+              },
+            },
+            "400": ACCOUNT_BAD_REQUEST_RESPONSE,
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/passkey/generate-register-options": {
+        get: {
+          operationId: "generatePasskeyRegisterOptions",
+          tags: ["Accounts"],
+          summary: "Generate WebAuthn passkey registration options",
+          description:
+            "Generates WebAuthn `PublicKeyCredentialCreationOptions` for registering a resident passkey on the signed-in account and sets a 5-minute signed HttpOnly passkey challenge cookie.",
+          security: [{ AccountSessionCookie: [] }],
+          parameters: [
+            {
+              name: "name",
+              in: "query",
+              required: false,
+              description: "Optional human-readable label for the passkey.",
+              schema: { type: "string", minLength: 1, maxLength: 128 },
+            },
+            {
+              name: "authenticatorAttachment",
+              in: "query",
+              required: false,
+              description: "Optional authenticator attachment preference.",
+              schema: { type: "string", enum: ["platform", "cross-platform"] },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "WebAuthn passkey registration options and challenge cookie.",
+              headers: {
+                "Set-Cookie": {
+                  description:
+                    "Sets 5-minute HttpOnly `__Secure-poppycock-account.better-auth-passkey` challenge cookie.",
+                  schema: { type: "string" },
+                },
+              },
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PasskeyRegistrationOptions" },
+                },
+              },
+            },
+            "401": ACCOUNT_UNAUTHORIZED_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/passkey/verify-registration": {
+        post: {
+          operationId: "verifyPasskeyRegistration",
+          tags: ["Accounts"],
+          summary: "Verify a WebAuthn passkey registration response",
+          description:
+            "Verifies the browser WebAuthn attestation response against the active passkey challenge cookie and saves the passkey to the signed-in account. Requires both session and challenge cookies plus a same-origin `Origin` header.",
+          security: [{ AccountSessionCookie: [], PasskeyChallengeCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/VerifyPasskeyRegistrationRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Passkey verified and registered on the account.",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PasskeyRegistrationResponse" },
+                },
+              },
+            },
+            "400": ACCOUNT_BAD_REQUEST_RESPONSE,
+            "401": ACCOUNT_UNAUTHORIZED_RESPONSE,
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/passkey/generate-authenticate-options": {
+        get: {
+          operationId: "generatePasskeyAuthenticateOptions",
+          tags: ["Accounts"],
+          summary: "Generate WebAuthn passkey sign-in options",
+          description:
+            "Generates WebAuthn `PublicKeyCredentialRequestOptions` for passkey sign-in and sets a 5-minute signed HttpOnly passkey challenge cookie.",
+          security: [],
+          responses: {
+            "200": {
+              description: "WebAuthn passkey authentication options and challenge cookie.",
+              headers: {
+                "Set-Cookie": {
+                  description:
+                    "Sets 5-minute HttpOnly `__Secure-poppycock-account.better-auth-passkey` challenge cookie.",
+                  schema: { type: "string" },
+                },
+              },
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PasskeyAuthenticationOptions" },
+                },
+              },
+            },
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
+          },
+        },
+      },
+      "/api/auth/passkey/verify-authentication": {
+        post: {
+          operationId: "verifyPasskeyAuthentication",
+          tags: ["Accounts"],
+          summary: "Verify a WebAuthn passkey assertion and sign in",
+          description:
+            "Verifies the browser WebAuthn assertion against the active passkey challenge cookie, sets the HttpOnly account session cookie, and returns `{ session, user }`. Requires the passkey challenge cookie and a same-origin `Origin` header.",
+          security: [{ PasskeyChallengeCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/VerifyPasskeyAuthenticationRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Passkey verified and account session established.",
+              headers: {
+                "Set-Cookie": {
+                  description:
+                    "Sets signed HttpOnly `__Secure-poppycock-account.session_token` (or `poppycock-account.session_token` on local HTTP).",
+                  schema: { type: "string" },
+                },
+              },
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AccountSessionResponse" },
+                },
+              },
+            },
+            "400": ACCOUNT_BAD_REQUEST_RESPONSE,
+            "403": ACCOUNT_ORIGIN_FORBIDDEN_RESPONSE,
+            "404": ACCOUNT_DISABLED_RESPONSE,
+            "405": METHOD_NOT_ALLOWED_RESPONSE,
+            "429": ACCOUNT_RATE_LIMIT_RESPONSE,
           },
         },
       },
@@ -964,6 +1324,20 @@ export function buildOpenApiSpec() {
           description:
             "30-day HMAC-signed HttpOnly continuity cookie set by `POST /api/guest` (named `poppycock-continuity` on local HTTP).",
         },
+        AccountSessionCookie: {
+          type: "apiKey",
+          in: "cookie",
+          name: "__Secure-poppycock-account.session_token",
+          description:
+            "Signed HttpOnly Better Auth session cookie set by `POST /api/auth/sign-in/email-otp` or `POST /api/auth/passkey/verify-authentication` (named `poppycock-account.session_token` on local HTTP). Isolated from guest gameplay tokens.",
+        },
+        PasskeyChallengeCookie: {
+          type: "apiKey",
+          in: "cookie",
+          name: "__Secure-poppycock-account.better-auth-passkey",
+          description:
+            "Short-lived (5-minute) signed HttpOnly WebAuthn challenge cookie set by `GET /api/auth/passkey/generate-register-options` or `GET /api/auth/passkey/generate-authenticate-options` (named `poppycock-account.better-auth-passkey` on local HTTP).",
+        },
       },
       schemas: {
         ErrorResponse: {
@@ -1480,6 +1854,244 @@ export function buildOpenApiSpec() {
           properties: {
             round: { type: "integer", minimum: 1, maximum: 6 },
             phase: { $ref: "#/components/schemas/GamePhase" },
+          },
+        },
+        AccountErrorResponse: {
+          type: "object",
+          properties: {
+            code: { type: "string", example: "UNAUTHORIZED" },
+            message: { type: "string", example: "Unauthorized" },
+          },
+        },
+        AccountSuccessResponse: {
+          type: "object",
+          required: ["success"],
+          properties: {
+            success: { type: "boolean", const: true },
+          },
+        },
+        AccountStatusUpdateResponse: {
+          type: "object",
+          required: ["status"],
+          properties: {
+            status: { type: "boolean", const: true },
+          },
+        },
+        AccountUser: {
+          type: "object",
+          required: ["id", "email", "name", "emailVerified", "createdAt", "updatedAt"],
+          properties: {
+            id: { type: "string" },
+            email: { type: "string", format: "email" },
+            name: { type: "string" },
+            emailVerified: { type: "boolean" },
+            image: { type: ["string", "null"] },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        AccountSession: {
+          type: "object",
+          required: ["id", "userId", "token", "expiresAt", "createdAt", "updatedAt"],
+          properties: {
+            id: { type: "string" },
+            userId: { type: "string" },
+            token: { type: "string" },
+            expiresAt: { type: "string", format: "date-time" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+            ipAddress: { type: ["string", "null"] },
+            userAgent: { type: ["string", "null"] },
+          },
+        },
+        AccountSessionResponse: {
+          type: "object",
+          required: ["session", "user"],
+          properties: {
+            session: { $ref: "#/components/schemas/AccountSession" },
+            user: { $ref: "#/components/schemas/AccountUser" },
+          },
+        },
+        UpdateAccountUserRequest: {
+          type: "object",
+          properties: {
+            name: { type: "string", minLength: 1, maxLength: 128 },
+            image: { type: ["string", "null"] },
+          },
+        },
+        SendEmailOtpRequest: {
+          type: "object",
+          required: ["email", "type"],
+          additionalProperties: false,
+          properties: {
+            email: { type: "string", format: "email" },
+            type: {
+              type: "string",
+              const: "sign-in",
+              description: "Only `sign-in` verification codes are enabled on Poppycock.",
+            },
+          },
+        },
+        SignInEmailOtpRequest: {
+          type: "object",
+          required: ["email", "otp"],
+          additionalProperties: false,
+          properties: {
+            email: { type: "string", format: "email" },
+            otp: {
+              type: "string",
+              minLength: 6,
+              maxLength: 6,
+              pattern: "^[0-9]{6}$",
+              description: "6-digit single-use code sent via email.",
+            },
+          },
+        },
+        SignInEmailOtpResponse: {
+          type: "object",
+          required: ["token", "user"],
+          properties: {
+            token: { type: "string", description: "Account session token." },
+            user: { $ref: "#/components/schemas/AccountUser" },
+          },
+        },
+        PasskeyCredentialDescriptor: {
+          type: "object",
+          required: ["id", "type"],
+          properties: {
+            id: { type: "string" },
+            type: { type: "string", const: "public-key" },
+            transports: { type: "array", items: { type: "string" } },
+          },
+        },
+        PasskeyRegistrationOptions: {
+          type: "object",
+          required: ["challenge", "rp", "user", "pubKeyCredParams"],
+          properties: {
+            challenge: { type: "string" },
+            rp: {
+              type: "object",
+              required: ["name", "id"],
+              properties: {
+                name: { type: "string" },
+                id: { type: "string" },
+              },
+            },
+            user: {
+              type: "object",
+              required: ["id", "name", "displayName"],
+              properties: {
+                id: { type: "string" },
+                name: { type: "string" },
+                displayName: { type: "string" },
+              },
+            },
+            pubKeyCredParams: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["alg", "type"],
+                properties: {
+                  alg: { type: "integer" },
+                  type: { type: "string" },
+                },
+              },
+            },
+            timeout: { type: "integer" },
+            attestation: { type: "string" },
+            excludeCredentials: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PasskeyCredentialDescriptor" },
+            },
+            authenticatorSelection: {
+              type: "object",
+              properties: {
+                authenticatorAttachment: { type: "string" },
+                residentKey: { type: "string" },
+                requireResidentKey: { type: "boolean" },
+                userVerification: { type: "string" },
+              },
+            },
+            extensions: { type: "object", additionalProperties: true },
+            hints: { type: "array", items: { type: "string" } },
+          },
+        },
+        VerifyPasskeyRegistrationRequest: {
+          type: "object",
+          required: ["response"],
+          properties: {
+            response: {
+              type: "object",
+              additionalProperties: true,
+              description:
+                "Serialized WebAuthn `PublicKeyCredential` attestation response from `navigator.credentials.create()`.",
+            },
+            name: { type: "string", minLength: 1, maxLength: 128 },
+            createSession: { type: "boolean" },
+          },
+        },
+        PasskeyRecord: {
+          type: "object",
+          required: [
+            "id",
+            "publicKey",
+            "userId",
+            "credentialID",
+            "counter",
+            "deviceType",
+            "backedUp",
+          ],
+          properties: {
+            id: { type: "string" },
+            name: { type: ["string", "null"] },
+            publicKey: { type: "string" },
+            userId: { type: "string" },
+            credentialID: { type: "string" },
+            counter: { type: "integer" },
+            deviceType: { type: "string" },
+            backedUp: { type: "boolean" },
+            transports: { type: ["string", "null"] },
+            createdAt: { type: "string", format: "date-time" },
+            aaguid: { type: ["string", "null"] },
+          },
+        },
+        PasskeyRegistrationResponse: {
+          allOf: [
+            { $ref: "#/components/schemas/PasskeyRecord" },
+            {
+              type: "object",
+              properties: {
+                session: { $ref: "#/components/schemas/AccountSession" },
+                user: { $ref: "#/components/schemas/AccountUser" },
+              },
+            },
+          ],
+        },
+        PasskeyAuthenticationOptions: {
+          type: "object",
+          required: ["challenge", "rpId"],
+          properties: {
+            rpId: { type: "string" },
+            challenge: { type: "string" },
+            timeout: { type: "integer" },
+            userVerification: { type: "string" },
+            allowCredentials: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PasskeyCredentialDescriptor" },
+            },
+            extensions: { type: "object", additionalProperties: true },
+          },
+        },
+        VerifyPasskeyAuthenticationRequest: {
+          type: "object",
+          required: ["response"],
+          properties: {
+            response: {
+              type: "object",
+              additionalProperties: true,
+              description:
+                "Serialized WebAuthn `PublicKeyCredential` assertion response from `navigator.credentials.get()`.",
+            },
           },
         },
       },

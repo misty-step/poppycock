@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { Runtime } from "@parlor/cloudflare";
 import { memorySqlDriver } from "@parlor/cloudflare/testing";
 import type { JSONValue } from "convex/values";
@@ -9,6 +11,7 @@ import { GET as authStatus } from "../app/api/auth/status/route";
 import { POST as guestPost } from "../app/api/guest/route";
 import { GET as llmsGet } from "../app/llms.txt/route";
 import { GET as openApiGet } from "../app/openapi.json/route";
+import { ACCOUNT_ROUTES, accountRequest } from "../cloudflare/accounts";
 import { modules } from "../cloudflare/backend";
 import schema from "../convex/schema";
 import {
@@ -120,6 +123,12 @@ describe("OpenAPI 3.1.0 spec & /llms.txt discovery", () => {
     expect(spec.info.version).toBe(versions["."]);
     expect(spec.components.securitySchemes.GuestBearerAuth.scheme).toBe("bearer");
     expect(spec.components.securitySchemes.GuestContinuityCookie.in).toBe("cookie");
+    expect(spec.components.securitySchemes.AccountSessionCookie.in).toBe("cookie");
+    expect(spec.components.securitySchemes.PasskeyChallengeCookie.in).toBe("cookie");
+    expect(spec.paths["/api/auth/status"]).toBeDefined();
+    for (const route of ACCOUNT_ROUTES) {
+      expect(spec.paths[`/api/auth/${route}`], `OpenAPI missing /api/auth/${route}`).toBeDefined();
+    }
 
     const seenOperationIds = new Set<string>();
     const normalizedTemplates = new Set<string>();
@@ -654,5 +663,149 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
       backend,
     );
     expect(hostClose.status).toBe(200);
+  });
+});
+
+describe("Optional /api/auth/* account endpoints contract against live handler", () => {
+  const accountSchema = readFileSync("migrations/0001_accounts.sql", "utf8");
+  const accountOrigin = "https://poppycock.mistystep.io";
+
+  it("matches documented status codes and schemas for all nine Better Auth routes", async () => {
+    // When account bindings are absent, every optional account route returns 404
+    for (const route of ACCOUNT_ROUTES) {
+      const disabled = await accountRequest(new Request(`${accountOrigin}/api/auth/${route}`), {});
+      expect(disabled.status, `Disabled /api/auth/${route} should 404`).toBe(404);
+    }
+
+    const db = new DatabaseSync(":memory:");
+    try {
+      db.exec(accountSchema);
+      let otp = "";
+      const env = {
+        AUTH_DB: db,
+        AUTH_FROM: "poppycock@forms.mistystep.io",
+        BETTER_AUTH_URL: accountOrigin,
+        BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+        AUTH_MAIL: {
+          async send({ text }: { text: string }) {
+            otp = text.match(/\d{6}/)![0];
+          },
+        },
+      };
+
+      const call = (
+        route: string,
+        opts: { method?: string; body?: unknown; cookie?: string; origin?: string | null } = {},
+      ) => {
+        const headers: Record<string, string> = { "cf-connecting-ip": "192.0.2.1" };
+        if (opts.origin !== null) headers.Origin = opts.origin ?? accountOrigin;
+        if (opts.cookie) headers.Cookie = opts.cookie;
+        if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+        return accountRequest(
+          new Request(`${accountOrigin}/api/auth/${route}`, {
+            method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
+            headers,
+            ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+          }),
+          env,
+        );
+      };
+
+      // 1. GET /api/auth/get-session (unauthenticated -> null)
+      const anonSession = await call("get-session");
+      expect(anonSession.status).toBe(200);
+      expect(await anonSession.json()).toBeNull();
+
+      // 2. POST /api/auth/update-user & GET /api/auth/passkey/generate-register-options require session (401)
+      expect((await call("update-user", { body: { name: "Ada" } })).status).toBe(401);
+      expect((await call("passkey/generate-register-options")).status).toBe(401);
+
+      // 3. Foreign Origin on POST -> 403
+      expect(
+        (
+          await call("email-otp/send-verification-otp", {
+            body: { email: "ada@example.org", type: "sign-in" },
+            origin: "https://evil.example",
+          })
+        ).status,
+      ).toBe(403);
+
+      // 4. POST /api/auth/email-otp/send-verification-otp -> { success: true }
+      const sendOtp = await call("email-otp/send-verification-otp", {
+        body: { email: "ada@example.org", type: "sign-in" },
+      });
+      expect(sendOtp.status).toBe(200);
+      expect(await sendOtp.json()).toEqual({ success: true });
+      expect(otp).toMatch(/^\d{6}$/);
+
+      // 5. POST /api/auth/sign-in/email-otp -> { token, user } + session cookie
+      const signIn = await call("sign-in/email-otp", {
+        body: { email: "ada@example.org", otp },
+      });
+      expect(signIn.status).toBe(200);
+      const signInBody = await signIn.json();
+      expect(typeof signInBody.token).toBe("string");
+      expect(signInBody.user.email).toBe("ada@example.org");
+      const sessionCookie = signIn.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0]!)
+        .join("; ");
+      expect(sessionCookie).toContain("poppycock-account.session_token=");
+
+      // 6. GET /api/auth/get-session (authenticated -> { session, user })
+      const authedSession = await call("get-session", { cookie: sessionCookie });
+      expect(authedSession.status).toBe(200);
+      const sessionBody = await authedSession.json();
+      expect(sessionBody.user.email).toBe("ada@example.org");
+      expect(typeof sessionBody.session.token).toBe("string");
+
+      // 7. POST /api/auth/update-user -> { status: true }
+      const updated = await call("update-user", {
+        body: { name: "Ada Lovelace" },
+        cookie: sessionCookie,
+      });
+      expect(updated.status).toBe(200);
+      expect(await updated.json()).toEqual({ status: true });
+
+      // 8. GET /api/auth/passkey/generate-register-options -> WebAuthn creation options + challenge cookie
+      const regOpts = await call("passkey/generate-register-options", { cookie: sessionCookie });
+      expect(regOpts.status).toBe(200);
+      const regBody = await regOpts.json();
+      expect(typeof regBody.challenge).toBe("string");
+      expect(regBody.rp.id).toBe("poppycock.mistystep.io");
+      expect(Array.isArray(regBody.pubKeyCredParams)).toBe(true);
+      expect(regOpts.headers.getSetCookie().join("; ")).toContain("better-auth-passkey=");
+
+      // 9. POST /api/auth/passkey/verify-registration (missing challenge cookie -> 400 error JSON)
+      const badReg = await call("passkey/verify-registration", {
+        body: { response: {} },
+        cookie: sessionCookie,
+      });
+      expect(badReg.status).toBe(400);
+      expect((await badReg.json()).code).toBe("CHALLENGE_NOT_FOUND");
+
+      // 10. GET /api/auth/passkey/generate-authenticate-options -> WebAuthn request options + challenge cookie
+      const authOpts = await call("passkey/generate-authenticate-options");
+      expect(authOpts.status).toBe(200);
+      const authOptsBody = await authOpts.json();
+      expect(typeof authOptsBody.challenge).toBe("string");
+      expect(authOptsBody.rpId).toBe("poppycock.mistystep.io");
+      expect(authOpts.headers.getSetCookie().join("; ")).toContain("better-auth-passkey=");
+
+      // 11. POST /api/auth/passkey/verify-authentication (missing challenge cookie -> 400 error JSON)
+      const badAuth = await call("passkey/verify-authentication", { body: { response: {} } });
+      expect(badAuth.status).toBe(400);
+      expect((await badAuth.json()).code).toBe("CHALLENGE_NOT_FOUND");
+
+      // 12. POST /api/auth/sign-out -> { success: true }, and subsequent get-session returns null
+      const signedOut = await call("sign-out", { body: {}, cookie: sessionCookie });
+      expect(signedOut.status).toBe(200);
+      expect(await signedOut.json()).toEqual({ success: true });
+      const afterLogout = await call("get-session", { cookie: sessionCookie });
+      expect(afterLogout.status).toBe(200);
+      expect(await afterLogout.json()).toBeNull();
+    } finally {
+      db.close();
+    }
   });
 });

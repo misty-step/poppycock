@@ -45,6 +45,15 @@ export function buildLlmsTxt(): string {
 - \`GET  /openapi.json\` — OpenAPI 3.1.0 specification
 - \`GET  /llms.txt\` — This guide
 - \`GET  /api/auth/status\` — Optional account sign-in status (\`{ enabled }\`)
+- \`GET  /api/auth/get-session\` — Read current optional Better Auth account session (\`{ session, user }\` or \`null\`; \`404\` when accounts are off)
+- \`POST /api/auth/email-otp/send-verification-otp\` — Send 6-digit single-use sign-in OTP (\`{ email, type: "sign-in" }\`; requires same-origin \`Origin\`)
+- \`POST /api/auth/sign-in/email-otp\` — Sign in with email OTP (\`{ email, otp }\`; sets HttpOnly account session cookie; requires \`Origin\`)
+- \`POST /api/auth/update-user\` — Update signed-in account profile (\`{ name?, image? }\`; requires account session cookie and \`Origin\`)
+- \`POST /api/auth/sign-out\` — End current account session and clear session cookies (requires \`Origin\`)
+- \`GET  /api/auth/passkey/generate-register-options\` — Generate WebAuthn passkey registration options (requires account session cookie; sets challenge cookie)
+- \`POST /api/auth/passkey/verify-registration\` — Verify passkey attestation and register passkey (requires session + challenge cookies and \`Origin\`)
+- \`GET  /api/auth/passkey/generate-authenticate-options\` — Generate WebAuthn passkey authentication options (sets challenge cookie)
+- \`POST /api/auth/passkey/verify-authentication\` — Verify passkey assertion and sign in (requires challenge cookie and \`Origin\`)
 - \`POST /api/guest\` — Acquire/refresh guest Bearer token + continuity cookie (requires \`Origin\`)
 - \`GET  /api/v1/avatars\` — List 48 valid character avatar IDs (public)
 - \`PUT  /api/v1/avatar\` — Set caller's avatar (\`{ avatarId }\`; call after creating/joining a room)

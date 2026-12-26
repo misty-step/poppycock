@@ -64,7 +64,7 @@ export function accountOptions(env: AccountBindings) {
   } satisfies BetterAuthOptions;
 }
 
-const routes = new Set([
+export const ACCOUNT_ROUTES = [
   "get-session",
   "sign-out",
   "update-user",
@@ -74,7 +74,9 @@ const routes = new Set([
   "passkey/verify-registration",
   "passkey/generate-authenticate-options",
   "passkey/verify-authentication",
-]);
+] as const;
+
+const routes = new Set<string>(ACCOUNT_ROUTES);
 
 const tables = ["user", "session", "account", "verification", "passkey", "rateLimit"];
 const schemaQuery =
