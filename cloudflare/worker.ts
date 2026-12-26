@@ -11,6 +11,7 @@ import nextWorker from "../.open-next/worker.js";
 import { backendApp, BACKEND_BASE_PATH } from "./backend";
 import { observedModule, sentryOptions } from "./telemetry";
 import { healthResponse, isHealthPath } from "../lib/health";
+import { createHttpBackendInvoker, handleHeadlessApi } from "../lib/headless-api";
 
 const Backend = createConvexBackend({
   app: {
@@ -50,11 +51,13 @@ type Env = AccountBindings &
   Parameters<typeof nextWorker.fetch>[1] & {
     POPPYCOCK_BACKEND: DurableObjectNamespaceLike;
     POPPYCOCK_BACKEND_ADMIN_KEY?: string;
+    NEXT_PUBLIC_CONVEX_URL?: string;
   };
 
 const handler = {
   async fetch(request: Request, env: Env, ctx: Parameters<typeof nextWorker.fetch>[2]) {
-    if (new URL(request.url).pathname === "/backend/admin/telemetry-drill") {
+    const url = new URL(request.url);
+    if (url.pathname === "/backend/admin/telemetry-drill") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
       const gate = await forwardToBackend(
         new Request(new URL(`${BACKEND_BASE_PATH}/admin/status`, request.url), {
@@ -68,8 +71,19 @@ const handler = {
       // Never include request content in an exception.
       throw new Error("Poppycock operator telemetry drill");
     }
+    if (url.pathname === "/api/v1" || url.pathname.startsWith("/api/v1/")) {
+      const configured = env.NEXT_PUBLIC_CONVEX_URL;
+      const backend =
+        !configured || configured === BACKEND_BASE_PATH
+          ? createHttpBackendInvoker(`${url.origin}${BACKEND_BASE_PATH}`, (input, init) => {
+              const target = input instanceof Request ? input : new Request(input, init);
+              return forwardToBackend(target, env.POPPYCOCK_BACKEND, BACKEND_BASE_PATH)!;
+            })
+          : createHttpBackendInvoker(configured);
+      return handleHeadlessApi(request, backend);
+    }
     // `/health` and `/api/health` are one route: same identity, same readiness.
-    if (["GET", "HEAD"].includes(request.method) && isHealthPath(new URL(request.url).pathname)) {
+    if (["GET", "HEAD"].includes(request.method) && isHealthPath(url.pathname)) {
       const identityRequest = new Request(request.url, { headers: request.headers, method: "GET" });
       const identity = await (await nextWorker.fetch(identityRequest, env, ctx)).json();
       if (identity === null || typeof identity !== "object" || !("backend" in identity))
@@ -115,7 +129,13 @@ const handler = {
       return healthResponse(
         request.method === "HEAD"
           ? null
-          : { ...identity, status: backendReady ? "ok" : "unavailable", backendReady, signIn },
+          : {
+              ...identity,
+              ok: backendReady,
+              status: backendReady ? "ok" : "unavailable",
+              backendReady,
+              signIn,
+            },
         backendReady ? 200 : 503,
       );
     }

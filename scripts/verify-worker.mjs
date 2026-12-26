@@ -64,9 +64,13 @@ try {
         assert.equal(health.backend, cloudflareBackend ? "cloudflare-do" : "fiery-spaniel-734");
         // No local account secret or migrations: reported, never a guest-play dependency.
         assert.ok(["off", "unavailable"].includes(health.signIn), `signIn: ${health.signIn}`);
+        assert.deepEqual(health.links, { openapi: "/openapi.json", llms: "/llms.txt" });
         if (cloudflareBackend) {
+          assert.equal(health.ok, false);
           assert.equal(health.status, "unavailable");
           assert.equal(health.backendReady, false);
+        } else {
+          assert.equal(health.ok, true);
         }
         bodies.push(health);
       }
@@ -87,8 +91,23 @@ try {
   assert.match(notesHtml, /Previously shipped updates/);
   assert.match(notesHtml, /1,386 sourced cards across 51 packs/);
   assert.doesNotMatch(notesHtml, /Unreleased/);
+  const openapiRes = await fetch(`${origin}/openapi.json`, { signal: AbortSignal.timeout(10_000) });
+  assert.equal(openapiRes.status, 200);
+  const openapi = await openapiRes.json();
+  assert.equal(openapi.openapi, "3.1.0");
+  assert.equal(openapi.info.version, version);
+  const llmsRes = await fetch(`${origin}/llms.txt`, { signal: AbortSignal.timeout(10_000) });
+  assert.equal(llmsRes.status, 200);
+  assert.match(llmsRes.headers.get("content-type") ?? "", /^text\/plain/);
+  assert.match(await llmsRes.text(), /Poppycock/);
+  const avatarsRes = await fetch(`${origin}/api/v1/avatars`, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(avatarsRes.status, 200);
+  const avatars = await avatarsRes.json();
+  assert.equal(avatars.count, 48);
   console.log(
-    "Built Worker: /health + /api/health identity, home, and canonical notes passed in workerd.",
+    "Built Worker: /health + /api/health identity, /openapi.json, /llms.txt, /api/v1/avatars, home, and canonical notes passed in workerd.",
   );
 } catch (error) {
   console.error(output);

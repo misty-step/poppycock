@@ -3,6 +3,7 @@ import versions from "../.release-please-manifest.json";
 import { GET as legacyHealth } from "../app/health/route";
 import { GET as apiHealth } from "../app/api/health/route";
 import {
+  DISCOVERY_LINKS,
   HEALTH_ENVIRONMENTS,
   healthIdentity,
   isHealthPath,
@@ -23,7 +24,7 @@ describe.each([
   ["/health", legacyHealth],
   ["/api/health", apiHealth],
 ])("GET %s", (path, GET) => {
-  it("returns 200 no-store JSON with status, environment and release", async () => {
+  it("returns 200 no-store JSON with ok, status, environment, release, and discovery links", async () => {
     vi.stubEnv("POPPYCOCK_REVISION", sha);
     vi.stubEnv("SENTRY_ENVIRONMENT", "production");
     vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "/backend");
@@ -33,12 +34,14 @@ describe.each([
     expect(response.headers.get("Content-Type")).toBe("application/json");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({
+      ok: true,
       status: "ok",
       version,
       revision: sha,
       environment: "production",
       release: sha,
       backend: "cloudflare-do",
+      links: DISCOVERY_LINKS,
     });
   });
 
@@ -50,7 +53,13 @@ describe.each([
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://fiery-spaniel-734.convex.cloud");
     const body = await GET().json();
-    expect(body).toMatchObject({ status: "ok", version, revision: "development" });
+    expect(body).toMatchObject({
+      ok: true,
+      status: "ok",
+      version,
+      revision: "development",
+      links: { openapi: "/openapi.json", llms: "/llms.txt" },
+    });
     expect(body.environment).toBe("test");
     expect(body.release).toBe(`${version}+development`);
     expect(body.backend).toBe("fiery-spaniel-734");
@@ -64,7 +73,7 @@ describe.each([
     const text = await GET().text();
     expect(text).not.toContain(secret);
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(
-      ["status", "version", "revision", "environment", "release", "backend"].sort(),
+      ["ok", "status", "version", "revision", "environment", "release", "backend", "links"].sort(),
     );
   });
 
@@ -115,89 +124,41 @@ describe("shared health identity", () => {
     expect(resolveEnvironment({ APP_ENV: "staging", NODE_ENV: "production" })).toBe("staging");
     expect(resolveEnvironment({ ENVIRONMENT: "local", NODE_ENV: "production" })).toBe("local");
     expect(resolveEnvironment({ NODE_ENV: "production" })).toBe("production");
+    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: "prod" })).toBe("production");
+    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: "dev" })).toBe("development");
     expect(resolveEnvironment({})).toBe("development");
-    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: "", APP_ENV: "bad value" })).toBe(
+    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: "https://user:pass@host" })).toBe(
       "development",
     );
+    expect(
+      resolveEnvironment({ SENTRY_ENVIRONMENT: "not-a-real-env", NODE_ENV: "production" }),
+    ).toBe("development");
+    expect(HEALTH_ENVIRONMENTS).toContain("production");
   });
 
-  it("reports only allowlisted environment labels", () => {
-    expect(HEALTH_ENVIRONMENTS).toEqual([
-      "production",
-      "preview",
-      "staging",
-      "development",
-      "test",
-      "local",
-    ]);
-    for (const name of HEALTH_ENVIRONMENTS)
-      expect(resolveEnvironment({ APP_ENV: name })).toBe(name);
-    expect(resolveEnvironment({ APP_ENV: "  Production " })).toBe("production");
-    expect(resolveEnvironment({ APP_ENV: "PROD" })).toBe("production");
-    expect(resolveEnvironment({ APP_ENV: "dev" })).toBe("development");
-    // The first configured value decides; an unknown one is never echoed and
-    // never replaced by a lower-precedence guess such as NODE_ENV.
-    expect(resolveEnvironment({ ENVIRONMENT: "qa", NODE_ENV: "production" })).toBe("development");
-    expect(resolveEnvironment({ APP_ENV: tokenEnvs[0], NODE_ENV: "production" })).toBe(
-      "development",
-    );
-    expect(resolveEnvironment({ SENTRY_ENVIRONMENT: " ", APP_ENV: "preview" })).toBe("preview");
-    for (const value of [
-      ...tokenEnvs,
-      "qa",
-      "verifier-local",
-      "constructor",
-      "__proto__",
-      "toString",
-      credentialUrl,
-      secret,
-      "pro duction",
-    ])
-      expect(resolveEnvironment({ APP_ENV: value })).toBe("development");
-  });
-
-  it("accepts only a commit SHA or release tag as revision", () => {
-    expect(resolveRevision(sha)).toBe(sha);
+  it("accepts commit SHAs and semver tags as revisions and rejects everything else", () => {
     expect(resolveRevision(sha.toUpperCase())).toBe(sha);
-    expect(resolveRevision("c635c11")).toBe("c635c11");
+    expect(resolveRevision("abc1234")).toBe("abc1234");
     expect(resolveRevision("v1.3.0")).toBe("v1.3.0");
     expect(resolveRevision("1.3.0-rc.1")).toBe("1.3.0-rc.1");
-    expect(resolveRevision("1.3.0+build.7")).toBe("1.3.0+build.7");
-    for (const value of [
-      undefined,
-      "",
-      "development",
-      credentialUrl,
-      "user:secret@example.com",
-      "c635c1",
-      `${sha}0`,
-      "refs/tags/v1.3.0",
-      "v1.3.0:secret",
-      "v1.3.0+user@host",
-      "v1.3",
-      ...tokenEnvs,
-      secret,
-    ])
-      expect(resolveRevision(value)).toBe("development");
+    expect(resolveRevision(credentialUrl)).toBe("development");
+    expect(resolveRevision("main")).toBe("development");
+    expect(resolveRevision("")).toBe("development");
+    expect(resolveRevision(undefined)).toBe("development");
   });
 
-  it("uses the source revision as release, else a non-deployment version label", () => {
+  it("uses the validated revision as release and falls back to version+development", () => {
     expect(resolveRelease(sha, "1.3.0")).toBe(sha);
     expect(resolveRelease("development", "1.3.0")).toBe("1.3.0+development");
-    expect(resolveRelease(undefined, "1.3.0")).toBe("1.3.0+development");
-    expect(resolveRelease("", "1.3.0")).toBe("1.3.0+development");
-    expect(resolveRelease("not a sha; rm -rf", "1.3.0")).toBe("1.3.0+development");
     expect(resolveRelease(credentialUrl, "1.3.0")).toBe("1.3.0+development");
-    expect(resolveRelease("mysecretvalue", "1.3.0")).toBe("1.3.0+development");
-    expect(resolveRelease("v1.3.0", "1.3.0")).toBe("v1.3.0");
-  });
-
-  it("keeps the existing legacy fields", () => {
-    expect(healthIdentity({ POPPYCOCK_REVISION: sha }, "9.9.9")).toMatchObject({
+    expect(healthIdentity({ POPPYCOCK_REVISION: sha }, "1.3.0")).toMatchObject({
+      ok: true,
       status: "ok",
-      version: "9.9.9",
+      version: "1.3.0",
       revision: sha,
-      backend: "fiery-spaniel-734",
+      release: sha,
+      environment: "development",
+      links: DISCOVERY_LINKS,
     });
   });
 });

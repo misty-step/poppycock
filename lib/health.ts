@@ -5,6 +5,13 @@ import { BACKEND_BASE_PATH } from "./backend-url";
 // Cloudflare Worker layers backend readiness on top of exactly this identity.
 export const HEALTH_PATHS: readonly string[] = ["/health", "/api/health"];
 
+export const DISCOVERY_LINKS = {
+  openapi: "/openapi.json",
+  llms: "/llms.txt",
+} as const;
+
+export type HealthDiscoveryLinks = typeof DISCOVERY_LINKS;
+
 export function isHealthPath(pathname: string): boolean {
   return HEALTH_PATHS.includes(pathname);
 }
@@ -17,12 +24,14 @@ export const HEALTH_HEADERS = {
 type HealthEnv = Record<string, string | undefined>;
 
 export type HealthIdentity = {
+  ok: true;
   status: "ok";
   version: string;
   revision: string;
   environment: HealthEnvironment;
   release: string;
   backend: "cloudflare-do" | "fiery-spaniel-734";
+  links: HealthDiscoveryLinks;
 };
 
 // Public health is unauthenticated, so every env-derived field is validated
@@ -84,6 +93,7 @@ export function resolveRelease(revision: string | undefined, version: string): s
 export function healthIdentity(env: HealthEnv, version: string): HealthIdentity {
   const revision = resolveRevision(env.POPPYCOCK_REVISION);
   return {
+    ok: true,
     status: "ok",
     version,
     revision,
@@ -91,6 +101,7 @@ export function healthIdentity(env: HealthEnv, version: string): HealthIdentity 
     release: resolveRelease(revision, version),
     backend:
       env.NEXT_PUBLIC_CONVEX_URL === BACKEND_BASE_PATH ? "cloudflare-do" : "fiery-spaniel-734",
+    links: DISCOVERY_LINKS,
   };
 }
 

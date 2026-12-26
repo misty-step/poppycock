@@ -353,7 +353,7 @@ label.option,
   margin-inline: 16px;
 }
 .kicker {
-  color: var(--mb-accent-text);
+  color: var(--action);
   margin-bottom: 6px;
 }
 .letter {
@@ -511,6 +511,7 @@ label.option,
   padding-bottom: 14px;
 }
 .table-code {
+  color: var(--action);
   letter-spacing: 0.1em;
   font-size: min(4.7rem, 29cqi);
 }
