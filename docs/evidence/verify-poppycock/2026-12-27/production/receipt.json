@@ -1,0 +1,147 @@
+{
+  "healthBefore": {
+    "startedAt": "2026-12-27T09:40:25.038Z",
+    "checks": [
+      "production health identifies a usable target; local identity or production backend readiness checked"
+    ],
+    "origin": "https://poppycock.mistystep.io",
+    "health": {
+      "ok": true,
+      "status": "ok",
+      "version": "1.7.0",
+      "revision": "19a8bfaf5c6ab7d166179f6f7c690fd8aa516fbb",
+      "environment": "production",
+      "release": "19a8bfaf5c6ab7d166179f6f7c690fd8aa516fbb",
+      "backend": "cloudflare-do",
+      "links": {"openapi": "/openapi.json", "llms": "/llms.txt"},
+      "backendReady": true,
+      "signIn": "ready"
+    },
+    "result": "passed",
+    "completedAt": "2026-12-27T09:40:25.654Z"
+  },
+  "healthAfter": {
+    "startedAt": "2026-12-27T09:40:39.885Z",
+    "checks": [
+      "production health identifies a usable target; local identity or production backend readiness checked"
+    ],
+    "origin": "https://poppycock.mistystep.io",
+    "health": {
+      "ok": true,
+      "status": "ok",
+      "version": "1.7.0",
+      "revision": "19a8bfaf5c6ab7d166179f6f7c690fd8aa516fbb",
+      "environment": "production",
+      "release": "19a8bfaf5c6ab7d166179f6f7c690fd8aa516fbb",
+      "backend": "cloudflare-do",
+      "links": {"openapi": "/openapi.json", "llms": "/llms.txt"},
+      "backendReady": true,
+      "signIn": "ready"
+    },
+    "result": "passed",
+    "completedAt": "2026-12-27T09:40:40.521Z"
+  },
+  "selector": "[role=tab]:last-child",
+  "supercortexGitBlobs": {"live-feel-probe.mjs": "46a4cef014c25f1e345432ccb3f51273acaa9821", "edge-media.mjs": "4aed0eb2ef91bf2aa6cf88ad8ac253e583340579"},
+  "probe": {
+    "fixture": false,
+    "failures": [],
+    "warnings": [],
+    "assets": [
+      {"path": "/_next/static/chunks/0181lihx9o8g6.css", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/07fgm0rr4yxb5.css", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/40aisnqewqmd3.css", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/3t9h0dilc3tsz.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/3ht71v1pktsp_.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/1hmiejr8jb71c.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/2ia7yv1ngiumu.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/turbopack-2u1d16houkiyo.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/3gsh909dp9ty1.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/0sabkpfe4pg4i.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/0siljr-d1hh33.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/2_d7gbaey_jjc.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/chunks/2uc083w530qqt.js", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/ibm-plex-sans-latin-400-normal.1xf5nwxyfigak.woff2", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/instrument-serif-latin-400-normal.3_vslfxq_--4i.woff2", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/ibm-plex-sans-latin-600-normal.2ovda_azncp9b.woff2", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/dealer.3izozzi0z7mgf.webp", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/mark-dark.43mgeq9k1nt9y.svg", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/ibm-plex-mono-latin-500-normal.11q3guvgd1r20.woff2", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304},
+      {"path": "/_next/static/media/instrument-serif-latin-400-italic.1bk2-9tco4m7m.woff2", "status": 200, "cacheControl": "public,max-age=31536000,immutable", "etag": true, "conditionalStatus": 304}
+    ],
+    "waterfall": {
+      "cold": [
+        {"path": "/brand/rooster.webp", "status": 200, "bytes": 17681, "startMs": 326, "responseMs": 543, "endMs": 552},
+        {"path": "/_next/static/chunks/0181lihx9o8g6.css", "status": 200, "bytes": 3164, "startMs": 326, "responseMs": 466, "endMs": 468},
+        {"path": "/_next/static/chunks/07fgm0rr4yxb5.css", "status": 200, "bytes": 23768, "startMs": 326, "responseMs": 526, "endMs": 540},
+        {"path": "/_next/static/chunks/40aisnqewqmd3.css", "status": 200, "bytes": 1333, "startMs": 326, "responseMs": 597, "endMs": 599},
+        {"path": "/_next/static/chunks/3t9h0dilc3tsz.js", "status": 200, "bytes": 2556, "startMs": 555, "responseMs": 811, "endMs": 814},
+        {"path": "/_next/static/chunks/3ht71v1pktsp_.js", "status": 200, "bytes": 8691, "startMs": 607, "responseMs": 862, "endMs": 868},
+        {"path": "/_next/static/chunks/1hmiejr8jb71c.js", "status": 200, "bytes": 74039, "startMs": 614, "responseMs": 740, "endMs": 780},
+        {"path": "/_next/static/chunks/2ia7yv1ngiumu.js", "status": 200, "bytes": 48108, "startMs": 614, "responseMs": 958, "endMs": 975},
+        {"path": "/_next/static/chunks/turbopack-2u1d16houkiyo.js", "status": 200, "bytes": 4605, "startMs": 623, "responseMs": 780, "endMs": 786},
+        {"path": "/_next/static/chunks/3gsh909dp9ty1.js", "status": 200, "bytes": 4189, "startMs": 626, "responseMs": 787, "endMs": 789},
+        {"path": "/_next/static/chunks/0sabkpfe4pg4i.js", "status": 200, "bytes": 20296, "startMs": 626, "responseMs": 788, "endMs": 796},
+        {"path": "/_next/static/chunks/0siljr-d1hh33.js", "status": 200, "bytes": 4051, "startMs": 626, "responseMs": 871, "endMs": 876},
+        {"path": "/_next/static/chunks/2_d7gbaey_jjc.js", "status": 200, "bytes": 169973, "startMs": 626, "responseMs": 991, "endMs": 1043},
+        {"path": "/_next/static/chunks/2uc083w530qqt.js", "status": 200, "bytes": 28409, "startMs": 626, "responseMs": 798, "endMs": 819},
+        {"path": "/manifest.webmanifest", "status": 200, "bytes": 883, "startMs": 352, "responseMs": 516, "endMs": 520},
+        {"path": "/_next/static/media/ibm-plex-sans-latin-400-normal.1xf5nwxyfigak.woff2", "status": 200, "bytes": 23071, "startMs": 623, "responseMs": 900, "endMs": 914},
+        {"path": "/_next/static/media/instrument-serif-latin-400-normal.3_vslfxq_--4i.woff2", "status": 200, "bytes": 21514, "startMs": 676, "responseMs": 847, "endMs": 857},
+        {"path": "/_next/static/media/ibm-plex-sans-latin-600-normal.2ovda_azncp9b.woff2", "status": 200, "bytes": 24739, "startMs": 676, "responseMs": 877, "endMs": 894},
+        {"path": "/icon.svg", "status": 200, "bytes": 25205, "startMs": 1204, "responseMs": 1378, "endMs": 1380},
+        {"path": "/icons/icon-192.png", "status": 200, "bytes": 32738, "startMs": 1212, "responseMs": 1430, "endMs": 1438},
+        {"path": "/_next/static/media/dealer.3izozzi0z7mgf.webp", "status": 200, "bytes": 243835, "startMs": 1538, "responseMs": 1761, "endMs": 1812},
+        {"path": "/api/guest", "status": 200, "bytes": 1054, "startMs": 1551, "responseMs": 1715, "endMs": 1716},
+        {"path": "/_next/static/media/mark-dark.43mgeq9k1nt9y.svg", "status": 200, "bytes": 656, "startMs": 1738, "responseMs": 1998, "endMs": 2000},
+        {"path": "/_next/static/media/ibm-plex-mono-latin-500-normal.11q3guvgd1r20.woff2", "status": 200, "bytes": 15369, "startMs": 1770, "responseMs": 1955, "endMs": 1956},
+        {"path": "/_next/static/media/instrument-serif-latin-400-italic.1bk2-9tco4m7m.woff2", "status": 200, "bytes": 22608, "startMs": 1771, "responseMs": 2007, "endMs": 2010},
+        {"path": "/api/auth/status", "status": 200, "bytes": 406, "startMs": 1763, "responseMs": 2050, "endMs": 2051},
+        {"path": "/brand/after-hours.webp", "status": 200, "bytes": 316515, "startMs": 1810, "responseMs": 2396, "endMs": 2462},
+        {"path": "/api/auth/get-session", "status": 200, "bytes": 406, "startMs": 2057, "responseMs": 2972, "endMs": 2977}
+      ],
+      "warm": [
+        {"path": "/brand/rooster.webp", "status": 304, "bytes": 469, "startMs": 366, "responseMs": 482, "endMs": 485},
+        {"path": "/manifest.webmanifest", "status": 200, "bytes": 850, "startMs": 447, "responseMs": 575, "endMs": 577},
+        {"path": "/brand/after-hours.webp", "status": 304, "bytes": 470, "startMs": 486, "responseMs": 608, "endMs": 609},
+        {"path": "/api/auth/status", "status": 200, "bytes": 406, "startMs": 486, "responseMs": 750, "endMs": 753},
+        {"path": "/icons/icon-192.png", "status": 200, "bytes": 459, "startMs": 620, "responseMs": 738, "endMs": 742},
+        {"path": "/api/auth/get-session", "status": 200, "bytes": 409, "startMs": 757, "responseMs": 1700, "endMs": 1707}
+      ],
+      "interaction": [
+        {"path": "/apple-icon.png", "status": 200, "bytes": 29503, "startMs": 0, "responseMs": 132, "endMs": 140}
+      ]
+    },
+    "trace": [
+      {"type": "click", "y": 0, "at": 0},
+      {"type": "feedback", "at": 20, "frameAt": 22},
+      {"type": "frame-gap", "at": 681, "ms": 633},
+      {"type": "frames", "at": 681, "frames": 4, "y": 0},
+      {"type": "frame-gap", "at": 764, "ms": 68},
+      {"type": "frame-gap", "at": 1047, "ms": 259},
+      {"type": "frames", "at": 1047, "frames": 4, "y": 0},
+      {"type": "frames", "at": 1314, "frames": 17, "y": 0},
+      {"type": "frames", "at": 1580, "frames": 16, "y": 0},
+      {"type": "frames", "at": 1830, "frames": 15, "y": 0},
+      {"type": "frames", "at": 2081, "frames": 15, "y": 0},
+      {"type": "frames", "at": 2347, "frames": 16, "y": 0},
+      {"type": "frames", "at": 2613, "frames": 16, "y": 0},
+      {"type": "frames", "at": 2880, "frames": 16, "y": 0},
+      {"type": "frames", "at": 3130, "frames": 15, "y": 0},
+      {"type": "frames", "at": 3380, "frames": 15, "y": 0},
+      {"type": "frames", "at": 3632, "frames": 15, "y": 0},
+      {"type": "frames", "at": 3896, "frames": 16, "y": 0},
+      {"type": "frames", "at": 4150, "frames": 15, "y": 0},
+      {"type": "frames", "at": 4413, "frames": 16, "y": 0},
+      {"type": "frames", "at": 4666, "frames": 15, "y": 0},
+      {"type": "frames", "at": 4929, "frames": 16, "y": 0},
+      {"type": "end", "at": 5016},
+      {"type": "stop", "at": 5200}
+    ],
+    "origin": "https://poppycock.mistystep.io",
+    "cold": {"ttfbMs": 320, "loadMs": 1315, "aboveFoldMs": 3881, "imageCompleteMs": 3746, "images": 3, "pendingLazy": 0},
+    "warm": {"ttfbMs": 338, "loadMs": 616, "aboveFoldMs": 807, "imageCompleteMs": 777, "images": 3, "pendingLazy": 0},
+    "interaction": {"feedbackMs": 20, "frameMs": 22, "maxScrollPx": 0, "reload": false, "observedMs": 5200},
+    "ok": true
+  }
+}
