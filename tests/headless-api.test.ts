@@ -452,7 +452,11 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
       apiRequest(`/api/v1/rooms/${room.roomId}`, { token: outsider.body.token }),
       backend,
     );
-    expect(outsiderState.status).toBe(404); // PLAYER_NOT_FOUND before joining any room
+    expect(outsiderState.status).toBe(404);
+    expect(await outsiderState.json()).toEqual({
+      code: "PLAYER_NOT_FOUND",
+      error: "Create or join a room first.",
+    });
 
     // Room state includes members + chosen avatar
     const stateRes = await handleHeadlessApi(
