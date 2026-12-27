@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { ArrowRight, Check, ChevronDownIcon, LockKeyholeIcon, X } from "lucide-react";
 import { Reading, Reveal, RoundBook, roundReasons } from "./reveal";
@@ -226,8 +226,8 @@ function RoundPhase({
 
   // Each phase has its own component. Return to the top for a new screen,
   // but leave a player reading a receipt at their current position.
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    if (window.scrollY) window.scrollTo(0, 0);
   }, [narrating]);
 
   useEffect(() => {

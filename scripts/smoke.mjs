@@ -630,6 +630,7 @@ try {
   ]);
   expect((await room("Bea")).activeMatch).toBeNull();
   const finale = players.Bea.page;
+  await expect(finale.locator("[data-finished=true] h1")).toBeInViewport();
   await finale.getByRole("button", { name: "Next bluff" }).click();
   await expect(finale.locator(".highlights p")).toHaveText("2 of 11 tied bluffs");
   await finale.getByRole("button", { name: "Round book" }).click();

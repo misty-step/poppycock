@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { preload } from "react-dom";
-import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { QRCodeDisplay, useHeartbeat, useWakeLock } from "@parlor/react";
@@ -428,13 +436,13 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
   const inviteTrigger = useRef<HTMLButtonElement>(null);
   const dialogReturn = useRef<HTMLElement | null>(null);
   const roomHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       state &&
       avatars &&
       (game === null || game?.phase === "finished" || game?.phase === "abandoned")
     )
-      roomHeading.current?.focus({ preventScroll: true });
+      roomHeading.current?.focus();
   }, [Boolean(state && avatars), game?.phase]);
   if (!state || game === undefined || avatars === undefined)
     return (
