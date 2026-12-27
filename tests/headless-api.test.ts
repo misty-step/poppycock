@@ -5,6 +5,7 @@ import { Runtime } from "@parlor/cloudflare";
 import { memorySqlDriver } from "@parlor/cloudflare/testing";
 import type { JSONValue } from "convex/values";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setWritesFrozen } from "../.parlor/integrations/cloudflare/dist/src/snapshot";
 import versions from "../.release-please-manifest.json";
 import { GET as apiHealth } from "../app/api/health/route";
 import { GET as authStatus } from "../app/api/auth/status/route";
@@ -160,6 +161,10 @@ describe("OpenAPI 3.1.0 spec & /llms.txt discovery", () => {
         expect(typeof op.summary).toBe("string");
         expect(op.responses && Object.keys(op.responses).length > 0).toBe(true);
 
+        if (pathKey.startsWith("/api/v1/") && method !== "get") {
+          expect(op.responses["503"]?.description, pathKey).toContain("BACKEND_UNAVAILABLE");
+        }
+
         const declaredPathParams = (op.parameters ?? [])
           .filter((p: any) => p.in === "path" && p.required === true)
           .map((p: any) => p.name);
@@ -283,6 +288,17 @@ describe("POST /api/guest contract against live handler", () => {
 });
 
 describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => {
+  it("reports a maintenance freeze as temporary unavailability when creating a room", async () => {
+    const runtime = new Runtime(memorySqlDriver(), { schema, modules });
+    setWritesFrozen(runtime, true);
+    const response = await handleHeadlessApi(
+      apiRequest("/api/v1/rooms", { method: "POST", token: "guest", body: { displayName: "Ada" } }),
+      runtimeInvoker(runtime),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "BACKEND_UNAVAILABLE" });
+  });
+
   it("plays a complete 3-player 6-round match over HTTP against the real backend", async () => {
     const env = guestEnv();
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
@@ -493,6 +509,35 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
     expect(retryStart.status).toBe(201);
     expect((await retryStart.json()).gameId).toBe(gameId);
 
+    const lateToken = outsider.body.token;
+    const lateJoin = await handleHeadlessApi(
+      apiRequest("/api/v1/rooms/join", {
+        method: "POST",
+        token: lateToken,
+        body: { code: room.code, displayName: "June" },
+      }),
+      backend,
+    );
+    expect(await lateJoin.json()).toMatchObject({ eligibleFromCycle: 2 });
+    const view = async (token: string) => {
+      const response = await handleHeadlessApi(
+        apiRequest(`/api/v1/rooms/${room.roomId}/game`, { token }),
+        backend,
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()).game;
+    };
+    const spectatorBluff = await handleHeadlessApi(
+      apiRequest(`/api/v1/games/${gameId}/bluffs`, {
+        method: "POST",
+        token: lateToken,
+        body: { round: 1, text: "Too late" },
+      }),
+      backend,
+    );
+    expect(spectatorBluff.status).toBe(403);
+    expect((await spectatorBluff.json()).code).toBe("MATCH_PARTICIPANT_REQUIRED");
+
     // 6. Play all 6 rounds via HTTP!
     for (let round = 1; round <= 6; round += 1) {
       // Writing phase: anti-spoiler verification
@@ -524,6 +569,12 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
           backend,
         );
         expect(subRes.status).toBe(200);
+        if (i === 0 && round === 1) {
+          expect(await view(p1Token)).toMatchObject({ submitted: true, ownText: bluffs[0] });
+          const otherPlayer = await view(p2.body.token);
+          expect(otherPlayer).not.toHaveProperty("ownText");
+          expect(otherPlayer.submitted).toBe(false);
+        }
       }
 
       // On round 1, verify changing a locked bluff fails with 409 SUBMISSION_LOCKED
@@ -582,6 +633,14 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
           backend,
         );
         expect(castRes.status).toBe(200);
+        if (i === 0 && round === 1) {
+          expect(await view(p1Token)).toMatchObject({ voted: true, ownVoteId: targetOption.id });
+          expect(await view(p2.body.token)).not.toHaveProperty("ownVoteId");
+          const spectator = await view(lateToken);
+          expect(spectator).toMatchObject({ participant: false, submitted: false, voted: false });
+          expect(spectator).not.toHaveProperty("ownText");
+          expect(spectator).not.toHaveProperty("ownVoteId");
+        }
       }
 
       // Reveal phase: truth, source, authors, voters, and scores visible
@@ -635,6 +694,29 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
     expect(recap.rounds[0].truth).toBeTypeOf("string");
     expect(recap.rounds[5].round).toBe(6);
 
+    // A fresh request starts a new game in the same room, including the late arrival.
+    const rematch = await handleHeadlessApi(
+      apiRequest(`/api/v1/rooms/${room.roomId}/games`, {
+        method: "POST",
+        token: p1Token,
+        body: { requestId: "headless-match-2" },
+      }),
+      backend,
+    );
+    expect(rematch.status).toBe(201);
+    expect((await rematch.json()).gameId).not.toBe(gameId);
+    expect(await view(lateToken)).toMatchObject({
+      round: 1,
+      phase: "writing",
+      participant: true,
+      playerCount: 4,
+    });
+    const newRecap = await handleHeadlessApi(
+      apiRequest(`/api/v1/rooms/${room.roomId}/recap`, { token: p1Token }),
+      backend,
+    );
+    expect(await newRecap.json()).toEqual({ rounds: [] });
+
     // 8. Leave & Close room
     const leaveRes = await handleHeadlessApi(
       apiRequest(`/api/v1/rooms/${room.roomId}/leave`, {
@@ -663,6 +745,19 @@ describe("Headless-by-Default /api/v1/* full 3-player 6-round game loop", () => 
       backend,
     );
     expect(hostClose.status).toBe(200);
+
+    const heartbeat = await handleHeadlessApi(
+      apiRequest(`/api/v1/rooms/${room.roomId}/heartbeat`, {
+        method: "POST",
+        token: p2.body.token,
+      }),
+      backend,
+    );
+    expect(heartbeat.status).toBe(409);
+    expect((await heartbeat.json()).code).toBe("ROOM_NOT_OPEN");
+    const spec = await openApiGet().json();
+    const responses = spec.paths["/api/v1/rooms/{roomId}/heartbeat"].post.responses;
+    expect(responses[heartbeat.status]?.description).toContain("ROOM_NOT_OPEN");
   });
 });
 
