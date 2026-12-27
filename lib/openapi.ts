@@ -32,6 +32,13 @@ const UNAUTHENTICATED_RESPONSE = {
   content: ERROR_RESPONSE_REF,
 } as const;
 
+const BACKEND_UNAVAILABLE_RESPONSE = {
+  description:
+    "Backend temporarily unavailable or read-only for maintenance (`BACKEND_UNAVAILABLE`). Retry after health recovers.",
+  headers: NO_STORE_HEADER,
+  content: ERROR_RESPONSE_REF,
+} as const;
+
 const JSON_REQUEST_ERRORS = {
   "400": {
     description: "Malformed JSON, invalid identifier, or domain validation failure.",
@@ -137,12 +144,12 @@ export function buildOpenApiSpec() {
         "Headless-by-Default JSON API for Poppycock, Misty Step's multiplayer bluffing party game.",
       description: [
         "Poppycock is an untimed 3–12 player, 6-round bluffing party game powered by Parlor.",
-        "Every human action in the browser UI is available headlessly over HTTP JSON:",
+        "Play over HTTP JSON with a separate guest session and cookie jar per player:",
         "acquire a guest Bearer token via `POST /api/guest` (sending a matching `Origin` header and persisting the signed HttpOnly continuity cookie),",
         "create or join a room, optionally choose an avatar, start a 6-round game, submit bluffs, lock votes, advance rounds, and read scores and round recaps.",
         "",
         "Anti-spoiler guarantees are enforced server-side: before reveal, `truth`, `source`, option `authors`, `voters`, and pending round points are never returned,",
-        "and voting options use normalized lowercase text so casing cannot betray the truth.",
+        "and voting options use normalized lowercase text so casing cannot betray the truth. Keep predictions on the device. Never send them to the API.",
       ].join("\n"),
       contact: {
         name: "Misty Step",
@@ -776,6 +783,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -815,7 +823,7 @@ export function buildOpenApiSpec() {
             },
             "503": {
               description:
-                "Room code pool exhausted (`ROOM_CODE_EXHAUSTED`) or backend unavailable.",
+                "Room code pool exhausted (`ROOM_CODE_EXHAUSTED`) or backend unavailable (`BACKEND_UNAVAILABLE`).",
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
@@ -828,7 +836,7 @@ export function buildOpenApiSpec() {
           tags: ["Rooms"],
           summary: "Join an existing table by 4-character room code",
           description:
-            "Seats the authenticated guest at an open table (up to 12 players). Rejoining with the same guest identity preserves the existing seat.",
+            "Seats the authenticated guest at an open table (up to 12 players). Rejoining with the same guest identity preserves the existing seat. New arrivals during a game watch until the next game. Check `eligibleFromCycle` and `game.participant`.",
           security: [{ GuestBearerAuth: [] }],
           requestBody: {
             required: true,
@@ -862,6 +870,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -900,6 +909,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -909,7 +919,7 @@ export function buildOpenApiSpec() {
           tags: ["Rooms"],
           summary: "Record player presence in a room",
           description:
-            "Updates the caller's `lastSeenAt` timestamp and runs deterministic host self-healing if the current host went stale. Players must be present (within presence grace) when starting a game.",
+            "Send on joining and every 15 seconds while active. Players count as present for 30 seconds after joining or their last heartbeat. Check `hostPlayerId` for host changes. A missed heartbeat never ends a turn.",
           security: [{ GuestBearerAuth: [] }],
           parameters: [ROOM_ID_PARAM],
           responses: {
@@ -938,6 +948,12 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "409": {
+              description: "Table closed (`ROOM_NOT_OPEN`). Stop sending heartbeats.",
+              headers: NO_STORE_HEADER,
+              content: ERROR_RESPONSE_REF,
+            },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -960,6 +976,11 @@ export function buildOpenApiSpec() {
                 },
               },
             },
+            "400": {
+              description: "Invalid roomId (`INVALID_REQUEST`).",
+              headers: NO_STORE_HEADER,
+              content: ERROR_RESPONSE_REF,
+            },
             "401": UNAUTHENTICATED_RESPONSE,
             "403": {
               description: "Caller is not a room member (`NOT_A_ROOM_MEMBER`).",
@@ -971,6 +992,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -993,6 +1015,11 @@ export function buildOpenApiSpec() {
                 },
               },
             },
+            "400": {
+              description: "Invalid roomId (`INVALID_REQUEST`).",
+              headers: NO_STORE_HEADER,
+              content: ERROR_RESPONSE_REF,
+            },
             "401": UNAUTHENTICATED_RESPONSE,
             "403": {
               description:
@@ -1010,6 +1037,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1019,7 +1047,7 @@ export function buildOpenApiSpec() {
           tags: ["Gameplay"],
           summary: "Start a 6-round game (host only)",
           description:
-            "Starts a new 6-round Poppycock match for the 3–12 currently present players in the room. Supply an optional `requestId` for idempotent retries; if omitted, the server generates one.",
+            "Starts a new 6-round Poppycock match for the 3–12 currently present players in the room. Reuse the same `requestId` only to retry that start. For a rematch after `finished`, send a fresh `requestId` or omit it to generate one. Scores and recaps reset.",
           security: [{ GuestBearerAuth: [] }],
           parameters: [ROOM_ID_PARAM],
           requestBody: {
@@ -1061,7 +1089,8 @@ export function buildOpenApiSpec() {
               content: ERROR_RESPONSE_REF,
             },
             "503": {
-              description: "Question deck has not been seeded (`CONTENT_NOT_READY`).",
+              description:
+                "Question deck has not been seeded (`CONTENT_NOT_READY`) or backend unavailable (`BACKEND_UNAVAILABLE`).",
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
@@ -1106,6 +1135,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1144,6 +1174,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1155,7 +1186,7 @@ export function buildOpenApiSpec() {
           description: [
             "Locks the participant's bluff (1–180 chars) for the current round.",
             "Submitting the exact normalized truth awards +2 points immediately and exempts that player from voting this round.",
-            "When all present participants submit, the game automatically advances to `voting` (or straight to `reveal` if zero non-truth bluffs exist).",
+            "When every participant still at the table has submitted, the game automatically advances to `voting` (or straight to `reveal` if zero non-truth bluffs exist).",
           ].join("\n"),
           security: [{ GuestBearerAuth: [] }],
           parameters: [GAME_ID_PARAM],
@@ -1198,6 +1229,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1208,7 +1240,7 @@ export function buildOpenApiSpec() {
           summary: "Lock a vote for the option believed to be the truth",
           description: [
             "Locks the participant's vote during the `voting` phase. Self-voting (`option.own === true`) is rejected with `409 SELF_VOTE_NOT_ALLOWED`.",
-            "When all eligible present voters lock their votes, the round automatically transitions to `reveal` and tallies scores (+2 for picking the truth, +1 to a bluff's author(s) per fooled voter).",
+            "When every eligible voter still at the table has voted, the round automatically transitions to `reveal` and tallies scores (+2 for picking the truth, +1 to a bluff's author(s) per fooled voter).",
           ].join("\n"),
           security: [{ GuestBearerAuth: [] }],
           parameters: [GAME_ID_PARAM],
@@ -1250,6 +1282,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1262,7 +1295,7 @@ export function buildOpenApiSpec() {
             "Transitions the game conditionally on `(round, phase)` so duplicate retries never consume the next turn:",
             "- From `reveal` (rounds 1–5): any participant may deal the next round (`writing`).",
             "- From `reveal` (round 6): any participant may complete the match (`finished`).",
-            "- From `writing` or `voting`: the host (or any participant once everyone present is done) may advance to `voting` / `reveal`.",
+            "- From `writing` or `voting`: the host (or any participant once all eligible players still in the room are done) may advance to `voting` / `reveal`.",
           ].join("\n"),
           security: [{ GuestBearerAuth: [] }],
           parameters: [GAME_ID_PARAM],
@@ -1304,6 +1337,7 @@ export function buildOpenApiSpec() {
               headers: NO_STORE_HEADER,
               content: ERROR_RESPONSE_REF,
             },
+            "503": BACKEND_UNAVAILABLE_RESPONSE,
           },
         },
       },
@@ -1743,7 +1777,11 @@ export function buildOpenApiSpec() {
             totalRounds: { type: "integer", const: 6 },
             participant: { type: "boolean" },
             submitted: { type: "boolean" },
-            voted: { type: "boolean" },
+            voted: {
+              type: "boolean",
+              description:
+                "True after voting or while exempt from voting for writing the truth. Only an actual vote has an ownVoteId.",
+            },
             submissionCount: { type: "integer", minimum: 0 },
             voteCount: { type: "integer", minimum: 0 },
             playerCount: { type: "integer", minimum: 3, maximum: 12 },
@@ -1764,8 +1802,14 @@ export function buildOpenApiSpec() {
               type: "array",
               items: { $ref: "#/components/schemas/GamePlayerScore" },
             },
-            ownText: { type: "string" },
-            ownVoteId: { type: "string" },
+            ownText: {
+              type: "string",
+              description: "Private receipt for the caller’s submitted answer this round.",
+            },
+            ownVoteId: {
+              type: "string",
+              description: "Private receipt for the option the caller voted for this round.",
+            },
             source: { $ref: "#/components/schemas/CardSource" },
             truth: { type: "string" },
             canAdvance: { type: "boolean" },

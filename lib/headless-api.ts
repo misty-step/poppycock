@@ -144,7 +144,12 @@ function mapBackendFailure(result: Extract<BackendFunctionResult, { ok: false }>
       "Invalid identifier or request field for this endpoint.",
     );
   }
-  if (result.status === 503) {
+  // Parlor refuses frozen mutations before the game runs. Its function
+  // protocol returns only this message, without a structured error code.
+  if (
+    result.status === 503 ||
+    result.message === "Uncaught Error: This backend is temporarily read-only for maintenance."
+  ) {
     return new ApiError(503, "BACKEND_UNAVAILABLE", API_ERROR_MESSAGES.BACKEND_UNAVAILABLE!);
   }
   return new ApiError(

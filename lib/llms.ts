@@ -35,9 +35,21 @@ export function buildLlmsTxt(): string {
 1. Request a guest Bearer token from \`POST /api/guest\`:
    - You **must** include an exact same-origin \`Origin\` header matching the target server (e.g. \`Origin: https://poppycock.mistystep.io\` or \`Origin: http://localhost:3210\`). Missing or mismatched \`Origin\` returns \`403 SAME_ORIGIN_REQUIRED\`.
    - Response \`200\` returns \`{ "token": "<bearer>", "expiresAt": <epochMs> }\` (valid 15 minutes) and sets an HttpOnly 30-day continuity cookie (\`__Host-poppycock-continuity\` on HTTPS production, \`poppycock-continuity\` on local HTTP).
-   - Store the cookie jar to renew the same guest identity via \`POST /api/guest\` with \`{ "mode": "refresh" }\` and the same \`Origin\` header.
+   - Keep a separate cookie jar per player. Renew the same guest identity via \`POST /api/guest\` with \`{ "mode": "refresh" }\` and the same \`Origin\` header.
 2. Send \`Authorization: Bearer <token>\` on every authenticated \`/api/v1/*\` request.
-3. All JSON request bodies must set \`Content-Type: application/json\`. Errors return \`{ "code": "...", "error": "..." }\` with semantic HTTP status codes (\`400\`, \`401\`, \`403\`, \`404\`, \`409\`, \`413\`, \`415\`, \`429\`, \`503\`).
+3. All JSON request bodies must set \`Content-Type: application/json\`. Guest and game errors return \`{ "code": "...", "error": "..." }\` with semantic HTTP status codes (\`400\`, \`401\`, \`403\`, \`404\`, \`409\`, \`413\`, \`415\`, \`429\`, \`503\`).
+
+- On \`401 UNAUTHENTICATED\`, refresh with the same jar. If refresh returns \`GUEST_CONTINUITY_REQUIRED\` or \`GUEST_CONTINUITY_INVALID\`, stop. A new guest cannot recover that seat.
+- Optional email or passkey sign-in uses separate account cookies. Check \`/api/auth/status\` first. Signing in cannot replace the guest token or transfer a seat. Account errors may have \`{ code, message }\` or an empty body.
+- On \`409\`, read the room and game again before acting. Stop heartbeats on \`ROOM_NOT_OPEN\`. On \`503 BACKEND_UNAVAILABLE\`, wait for health to recover.
+
+## Playing at a table
+
+- Send a heartbeat on joining and every 15 seconds while active. Players count as present for 30 seconds after joining or their last heartbeat. Check \`hostPlayerId\` for host changes. A dropped connection preserves the turn.
+- Read \`game\` separately for each player. Late arrivals with \`participant: false\` watch until the next game. Keep predictions on the device and out of requests.
+- During writing, \`ownText\` is your private answer receipt. During voting, \`ownVoteId\` is your private vote receipt. If \`voted\` is true without a vote ID during voting, you wrote the truth and sit out.
+- A successful submission, vote or advance returns \`{ ok: true }\`. Read the game again for the new phase. Any participant can advance a reveal. Only the host can skip missing answers or votes.
+- To play again after \`finished\`, keep the same room and guest sessions. The host starts another game with a fresh \`requestId\` or omits it. Reusing your previous ID returns the old game. Scores and recaps start over.
 
 ## Endpoint Reference
 
@@ -103,7 +115,7 @@ curl -sS -X POST "$BASE/api/v1/rooms/join" \\
   -H "Authorization: Bearer $TOKEN_C" -H "Content-Type: application/json" \\
   -d "{\\"code\\":\\"$CODE\\",\\"displayName\\":\\"Alan\\"}"
 
-# 4. (Optional) Pick avatars and send presence heartbeats
+# 4. Optionally pick a portrait. Repeat the heartbeat loop every 15 seconds while playing.
 curl -sS -X PUT "$BASE/api/v1/avatar" \\
   -H "Authorization: Bearer $TOKEN_A" -H "Content-Type: application/json" \\
   -d '{"avatarId":"wizard"}'
@@ -116,7 +128,7 @@ GAME_ID=$(curl -sS -X POST "$BASE/api/v1/rooms/$ROOM_ID/games" \\
   -H "Authorization: Bearer $TOKEN_A" -H "Content-Type: application/json" \\
   -d '{"requestId":"match-1"}' | jq -r .gameId)
 
-# 6. Read Round 1 prompt and submit bluffs (once all 3 submit, phase moves to "voting")
+# 6. Read Round 1 prompt and submit bluffs
 curl -sS "$BASE/api/v1/rooms/$ROOM_ID/game" -H "Authorization: Bearer $TOKEN_A" | jq '.game | {round, phase, prompt}'
 
 curl -sS -X POST "$BASE/api/v1/games/$GAME_ID/bluffs" \\
@@ -129,10 +141,11 @@ curl -sS -X POST "$BASE/api/v1/games/$GAME_ID/bluffs" \\
   -H "Authorization: Bearer $TOKEN_C" -H "Content-Type: application/json" \\
   -d '{"round":1,"text":"A shipboard butter churn"}'
 
-# 7. Each player reads shuffled voting options and picks an option where own == false
+# 7. Vote only if eligible and still in voting. Pick an option where own == false.
 for T in "$TOKEN_A" "$TOKEN_B" "$TOKEN_C"; do
   OPT_ID=$(curl -sS "$BASE/api/v1/rooms/$ROOM_ID/game" -H "Authorization: Bearer $T" \\
-    | jq -r '.game.options[] | select(.own == false) | .id' | head -n 1)
+    | jq -r '.game | select(.phase == "voting" and .participant and (.voted | not)) | .options[] | select(.own == false) | .id' | head -n 1)
+  [ -n "$OPT_ID" ] || continue
   curl -sS -X POST "$BASE/api/v1/games/$GAME_ID/votes" \\
     -H "Authorization: Bearer $T" -H "Content-Type: application/json" \\
     -d "{\\"round\\":1,\\"optionId\\":\\"$OPT_ID\\"}"
