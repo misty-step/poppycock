@@ -1,0 +1,16 @@
+trigger = "pre-stage"
+action = """
+Run the guest recovery, health and telemetry tests and the local Worker check.
+Follow docs/cloudflare-cutover.md to rehearse a freeze, restore and guest reload
+with disposable game records. Check failure and missed-sweep alerts separately.
+"""
+fence = """
+Use only isolated local backends, invented tables and a test alert sink.
+Never use live tables, production cookies, deployments or real alerts.
+Report any drill that requires unavailable infrastructure as unproven.
+"""
+proof = """
+Compare seats, answers, votes and scores before and after the restore.
+Show that frozen writes fail, only one backend accepts writes after recovery
+and alerts identify the release without player data. Record the revision.
+"""

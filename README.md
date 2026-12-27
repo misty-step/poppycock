@@ -25,8 +25,10 @@ Poppycock opts out of Parlor’s 30-minute match cap. There are no writing, voti
 
 ## Story map
 
-[Intent](intent/) defines what players can count on. [People](people.md)
-describes who tries each promise and how to check the rest.
+[Intent](intent/) defines what players can count on. [Design](intent/design/DESIGN.md)
+sets the current look and feel. [Scheduled visits](automations/simulacra/)
+map each visitor to promise IDs. [Orders](automations/) check recovery
+and guest access alongside the shared packs.
 
 | Story | Overmind promise | What to check |
 | --- | --- | --- |
