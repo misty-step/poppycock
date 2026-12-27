@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import release from "../.release-please-manifest.json";
 
@@ -39,11 +40,15 @@ export function ClosingScene() {
             <ArrowUpRight aria-hidden="true" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          <a href="/changelog">
+          <Link prefetch={false} href="/changelog">
             Changelog <span className="edition">v{release["."]}</span>
-          </a>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
+          </Link>
+          <Link prefetch={false} href="/privacy">
+            Privacy
+          </Link>
+          <Link prefetch={false} href="/terms">
+            Terms
+          </Link>
         </nav>
       </div>
     </footer>

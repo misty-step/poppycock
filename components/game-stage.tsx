@@ -102,6 +102,8 @@ function RoundPhase({
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<ActionError | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const stage = useRef<HTMLElement>(null);
+  const [receiptHeight, setReceiptHeight] = useState<number>();
   const heading = useRef<HTMLHeadingElement>(null);
   const answer = useRef<HTMLTextAreaElement>(null);
   const hostTrigger = useRef<HTMLElement | null>(null);
@@ -222,10 +224,14 @@ function RoundPhase({
     };
   }, []);
 
-  // Move from the completed form to its receipt, not on ordinary presence updates.
+  // Each phase has its own component. Return to the top for a new screen,
+  // but leave a player reading a receipt at their current position.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [narrating]);
+
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
     if (game.submitted || game.phase !== "writing") rememberPick(storageKey, "");
   }, [game.submitted, game.ownVoteId, storageKey, game.phase, narrating]);
 
@@ -239,6 +245,11 @@ function RoundPhase({
     if (action === "submit" && !canWrite) return;
     if (action === "vote" && (!canVote || selectedIndex < 0 || !selected)) return;
     if (action === "advance" && (!game.canAdvance || (hostOverride && !host))) return;
+    // A short receipt replaces the form and its action dock. Keep enough
+    // height for this viewport so the browser won't clamp a phone's scroll.
+    if (action !== "advance" && stage.current && window.scrollY > 0) {
+      setReceiptHeight(window.innerHeight - stage.current.getBoundingClientRect().top);
+    }
     inFlight.current = true;
     setPending(action);
     setError(null);
@@ -250,6 +261,7 @@ function RoundPhase({
       if (active.current && action === "advance") setConfirmOpen(false);
     } catch (cause) {
       if (!active.current) return;
+      setReceiptHeight(undefined);
       const code = gameErrorCode(cause);
       const field = action === "submit" && Boolean(code?.startsWith("BLUFF_"));
       setError({ action, message: gameError(cause), field });
@@ -359,6 +371,8 @@ function RoundPhase({
 
   return (
     <section
+      ref={stage}
+      style={{ minHeight: receiptHeight }}
       className="stage deal-stage"
       data-layout="cards"
       aria-labelledby={headingId}

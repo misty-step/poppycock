@@ -140,13 +140,35 @@ const optionText = (text) =>
     .replace(/[.!?]+$/u, "")
     .trim();
 
-async function voteFor(name, text) {
+// Exercise a real scrolled phone, with another player still to act so the
+// server returns a receipt in this phase rather than dealing the next one.
+async function sealOnPhone(page, button, receipt) {
+  await expect(button).toBeEnabled();
+  const before = await page.evaluate(async () => {
+    window.scrollTo(0, 100);
+    await new Promise(requestAnimationFrame);
+    return { top: scrollY, start: performance.timeOrigin };
+  });
+  expect(before.top).toBeGreaterThan(0);
+  await button.click();
+  await expect(receipt).toBeVisible();
+  const after = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return { top: scrollY, start: performance.timeOrigin };
+  });
+  expect(after).toEqual(before);
+}
+
+async function voteFor(name, text, checkReceipt = false) {
   const page = players[name].page;
   await page
     .locator("label.option")
     .filter({ hasText: optionText(text) })
     .click();
-  await page.getByRole("button", { name: "Lock vote", exact: true }).click();
+  const lock = page.getByRole("button", { name: "Lock vote", exact: true });
+  if (checkReceipt) await sealOnPhone(page, lock, page.locator("[data-accepted=true]"));
+  else await lock.click();
   await expect
     .poll(async () => (await view(name)).voted || (await view(name)).phase === "reveal", {
       timeout: 15000,
@@ -253,6 +275,7 @@ try {
     await expect(page.getByRole("dialog")).toBeHidden();
   }
   const home = players.Ada.page;
+  const initialDocument = await home.evaluate(() => performance.timeOrigin);
   for (const heading of ["Privacy", "Terms of play"]) {
     await home
       .getByRole("contentinfo")
@@ -262,6 +285,7 @@ try {
     await home.getByRole("link", { name: "Back to game" }).click();
     await expect(home.getByLabel("Your name")).toBeVisible();
   }
+  expect(await home.evaluate(() => performance.timeOrigin)).toBe(initialDocument);
   await home.getByRole("button", { name: /Theme is system/ }).click();
   await home.getByRole("button", { name: /Theme is light/ }).click();
   await home.reload();
@@ -434,7 +458,11 @@ try {
           };
     for (const name of ["Ada", "Bea", "Cy"]) {
       await players[name].page.getByLabel("Your answer").fill(bluffs[name]);
-      await players[name].page.getByRole("button", { name: "Submit answer", exact: true }).click();
+      const page = players[name].page;
+      const submit = page.getByRole("button", { name: "Submit answer", exact: true });
+      if (round === 1 && name === "Bea") {
+        await sealOnPhone(page, submit, page.locator(".deal-receipt.sealed"));
+      } else await submit.click();
       await expect.poll(async () => (await view(name)).submitted, { timeout: 15000 }).toBe(true);
     }
     await phase("Ada", "voting");
@@ -477,7 +505,11 @@ try {
       expect(await client.query(api.game.recap, await credentials("Ada"))).toEqual([]);
       expect((await view("Cy")).ownVoteId).toBeUndefined();
     }
-    await voteFor("Bea", round === 2 ? truth.text : bluffs.Ada);
+    await voteFor("Bea", round === 2 ? truth.text : bluffs.Ada, round === 1);
+    if (round === 1)
+      report.checks.push(
+        "Phone answer and vote receipts preserve scroll and document. Policy links stay in the same document.",
+      );
     await voteFor("Cy", bluffs.Bea);
     await phase("Ada", "reveal");
     const reveal = await view("Ada");

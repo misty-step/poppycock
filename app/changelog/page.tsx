@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Markdown from "react-markdown";
 import { SoundButton } from "@/components/table-sound";
 import { ThemeButton } from "@/components/appearance";
@@ -14,11 +15,13 @@ export default function Changelog() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <a href="/">
+        <Link prefetch={false} href="/">
           <Brand />
-        </a>
+        </Link>
         <div className="header-tools">
-          <a href="/">Back to the game</a>
+          <Link prefetch={false} href="/">
+            Back to the game
+          </Link>
           <SoundButton />
           <ThemeButton />
         </div>

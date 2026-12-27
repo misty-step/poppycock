@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { preload } from "react-dom";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -15,6 +17,7 @@ import {
   Smile,
   WifiOff,
 } from "lucide-react";
+import dealer from "@/public/brand/dealer.webp";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { gameError } from "@/lib/game-error";
@@ -145,6 +148,9 @@ function Game() {
     window.history.replaceState(null, "", "/");
     window.scrollTo(0, 0);
   }
+  // Start the cover art alongside guest acquisition. Invitations and restored
+  // seats skip the cover, so don't make them download it at startup.
+  if (mounted && !roomId && !joinCode) preload(dealer.src, { as: "image", fetchPriority: "high" });
   const atDoor = mounted && guest.credential && !roomId;
   return (
     <>
@@ -206,9 +212,15 @@ function Game() {
             .
           </p>
           <nav aria-label="About Poppycock" className="flex flex-wrap gap-x-5 *:py-3">
-            <a href="/changelog">Changelog</a>
-            <a href="/privacy">Privacy</a>
-            <a href="/terms">Terms</a>
+            <Link prefetch={false} href="/changelog">
+              Changelog
+            </Link>
+            <Link prefetch={false} href="/privacy">
+              Privacy
+            </Link>
+            <Link prefetch={false} href="/terms">
+              Terms
+            </Link>
           </nav>
         </footer>
       )}
@@ -422,7 +434,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
       avatars &&
       (game === null || game?.phase === "finished" || game?.phase === "abandoned")
     )
-      roomHeading.current?.focus();
+      roomHeading.current?.focus({ preventScroll: true });
   }, [Boolean(state && avatars), game?.phase]);
   if (!state || game === undefined || avatars === undefined)
     return (
@@ -668,13 +680,7 @@ function Room({ roomId, token, exit }: { roomId: Id<"rooms">; token: string; exi
               {finished ? (
                 <span className="bird winner" aria-hidden="true" />
               ) : (
-                <img
-                  className="lobby-bird"
-                  src="/brand/dealer.webp"
-                  width="156"
-                  height="116"
-                  alt=""
-                />
+                <img className="lobby-bird" src={dealer.src} width="156" height="116" alt="" />
               )}
               {finished && leaders.length === 1 && (
                 <div className="winner-portrait hidden sm:block">
