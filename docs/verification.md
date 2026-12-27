@@ -279,6 +279,12 @@ filename or claim an old screenshot proves current behavior.
 
 ## Verification history
 
+### Cloudflare Live Feel — 2026-12-27
+
+On `19a8bfa` (#50), the [production probe](evidence/verify-poppycock/2026-12-27/production/README.md)
+recorded 20 ms feedback on the Join table tab, no reload or scroll movement,
+parallel downloads and successful revalidation of all 20 versioned assets.
+
 ### Party interface — 2026-09-08
 
 Frontend [`5b3d1b0`](https://github.com/misty-step/poppycock/commit/5b3d1b0) on Cloudflare Worker `83b3b83e-0b1d-4f57-aadd-700492591c6c`. The Convex backend remains `fiery-spaniel-734`; no schema change shipped with this cutover.
