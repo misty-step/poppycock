@@ -96,8 +96,7 @@ const API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   REQUEST_ID_INVALID: "Provide a non-empty requestId of at most 128 characters.",
   REQUEST_ID_REUSED: "That requestId was already used by another player.",
   BLUFF_INVALID: "Bluffs cannot contain control characters.",
-  PLAYER_NOT_FOUND:
-    "Create or join a room first so your guest player record exists before setting an avatar.",
+  PLAYER_NOT_FOUND: "Create or join a room first.",
   ROOM_CLOSED: "This table has already been closed.",
   MATCH_ALREADY_ACTIVE: "A game is already active in this table.",
   STALE_PHASE: "That phase does not match the current game phase.",
