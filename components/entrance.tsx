@@ -12,6 +12,7 @@ import { BusyIcon, ErrorNotice } from "@/components/game-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import dealer from "@/public/brand/dealer.webp";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { gameError, gameErrorCode } from "@/lib/game-error";
@@ -208,7 +209,7 @@ export function Entrance({
           <div className="cover-art">
             <div className="print-field" aria-hidden="true" />
             <img
-              src="/brand/dealer.webp"
+              src={dealer.src}
               alt=""
               width="1000"
               height="744"

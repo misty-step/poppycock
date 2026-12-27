@@ -1,3 +1,4 @@
+import Link from "next/link";
 export const metadata = { title: "Privacy — Poppycock" };
 
 export default function Privacy() {
@@ -44,9 +45,9 @@ export default function Privacy() {
           privacy questions, contact <a href="https://mistystep.io">Misty Step</a>.
         </p>
       </section>
-      <a className="inline-block py-3" href="/terms">
+      <Link prefetch={false} className="inline-block py-3" href="/terms">
         Terms of play
-      </a>
+      </Link>
     </>
   );
 }

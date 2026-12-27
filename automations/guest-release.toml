@@ -1,0 +1,18 @@
+trigger = "release"
+action = """
+Check the released revision against the license, Parlor and Manaburn pins,
+Worker bindings and evidence of applied D1 migrations. Compare signIn on both
+health routes with the signed-out session endpoint and the optional sign-in
+control. Verify that a guest can still reach the game if accounts are down.
+"""
+fence = """
+Read public status and existing release evidence only. Exercise faults and play
+on an isolated copy. No account credentials, production guest cookies, email,
+deployment access or writes. Email delivery and passkey registration require
+a separate authorized sign-in check.
+"""
+proof = """
+Record release identity, binding names, migration evidence, status codes and
+the guest fallback outcome. Separate missing evidence from failures. Omit
+session contents and identify any unverified sign-in steps.
+"""

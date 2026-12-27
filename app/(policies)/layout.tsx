@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemeButton } from "@/components/appearance";
 import { Brand } from "@/components/game-ui";
@@ -7,13 +8,13 @@ export default function PolicyLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <a href="/" aria-label="Poppycock">
+        <Link prefetch={false} href="/" aria-label="Poppycock">
           <Brand />
-        </a>
+        </Link>
         <nav className="header-tools" aria-label="Game controls">
-          <a className="mr-3 underline" href="/">
+          <Link prefetch={false} className="mr-3 underline" href="/">
             Back to game
-          </a>
+          </Link>
           <SoundButton />
           <ThemeButton />
         </nav>

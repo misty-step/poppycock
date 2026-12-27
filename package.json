@@ -20,8 +20,8 @@
     "smoke": "node scripts/smoke.mjs",
     "smoke:local": "node scripts/smoke-local.mjs",
     "smoke:public": "node scripts/smoke-public.mjs",
-    "format": "oxfmt app components lib convex cloudflare tests scripts *.json *.ts *.mjs .github DESIGN.md",
-    "format:check": "oxfmt --check app components lib convex cloudflare tests scripts *.json *.ts *.mjs .github DESIGN.md",
+    "format": "oxfmt app components lib convex cloudflare tests scripts *.json *.ts *.mjs .github intent/design/DESIGN.md",
+    "format:check": "oxfmt --check app components lib convex cloudflare tests scripts *.json *.ts *.mjs .github intent/design/DESIGN.md",
     "check": "pnpm build:parlor && pnpm typecheck && pnpm test"
   },
   "dependencies": {

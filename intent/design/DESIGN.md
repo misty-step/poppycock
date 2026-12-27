@@ -84,3 +84,23 @@ There are no turn timers, reveal delays, or total game caps. Progress counts rep
 ## Joining and inviting
 
 Give a guest the whole first screen, including in the lobby. Put optional sign-in below the table action, never in front of it. Keep a nickname separate from the private account email. Line up the three point values in one column, even when a rule runs long. The host can open the small lobby code into a larger scan target for friends across the room. Keep Privacy and Terms beside the other footer links.
+
+## Changing the edition
+
+Keep the rules in [game](../game.md), [experience](../experience.md) and
+[playing together](../playing-together.md) when replacing this edition.
+Try the same invitation, sealed vote and shared reveal with the
+[scheduled visitors](../../automations/simulacra/). Compare the first
+screen at 390 × 844 and 1440px in both appearances.
+
+Open these originals with `overmind look` before changing the table.
+
+- **Arrival** · Marmalade `ref-honkish-multiplayer-onboarding-presence-and-signature`.
+  Let the arriving portrait draw the eye while the room code stays still.
+  A friend with an invitation needs only a name.
+- **Scoring** · Marmalade `ref-honkish-scoring-winning-line-and-crown-drop`.
+  Keep the winner beside the tally. Every coauthor’s gain and every tied
+  winner must remain legible with motion and sound turned off.
+- **Poppycock** · Compare `thing-06hb2b2h5unprui2` for the dark phone
+  lobby and `thing-06havhcsvp7q2umu` for the full reveal. A player should
+  be able to trace a vote from portrait to answer to points in one reading.

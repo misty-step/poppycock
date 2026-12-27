@@ -10,7 +10,8 @@ choose the changed journey. Use the repository's pinned Playwright and genuine
 anonymous-local Convex runtime; the imported [Parlor skill](../parlor/SKILL.md)
 owns framework guidance. [Intent](../../../intent/) owns acceptance criteria.
 The [story map](../../../README.md#story-map) pairs each US ID with its promise.
-[People](../../../people.md) describes the players and checks for service behavior.
+[Scheduled visits](../../../automations/simulacra/) describe the players.
+[Orders](../../../automations/) cover service checks.
 [docs/verification.md](../../../docs/verification.md) owns the detailed local,
 LAN, and hosted procedures. Dated receipts prove only their recorded target.
 
